@@ -596,6 +596,190 @@ window.PY_EXERCISE_BANK = [
     "source": "MBPP #394（Google Research，Apache-2.0）"
   },
   {
+    "kind": "output",
+    "id": "own-args-total",
+    "chapter": "ch09",
+    "level": "入门",
+    "title": "不定长参数求和",
+    "concept": "*args 把多传的位置参数收进一个元组，sum() 直接求和。",
+    "prompt": "定义 total(*args) 返回所有参数之和，输出 total(1, 2, 3)。",
+    "condition": "输出 6，参数列表必须写 *args。",
+    "starter": "def total(*args):\n    # args 是装所有参数的元组\n",
+    "expected": "6",
+    "checks": [
+      {
+        "re": "\\*args",
+        "message": "参数要写成 *args 才能接收任意多个。"
+      }
+    ],
+    "hints": [
+      "args 是元组，return sum(args)。",
+      "print(total(1, 2, 3))。"
+    ],
+    "solution": "def total(*args):\n    return sum(args)\n\nprint(total(1, 2, 3))",
+    "solutionNote": "试试 total() 不传参数——sum(空元组) 是 0，不会报错。"
+  },
+  {
+    "kind": "output",
+    "id": "own-recursion-fact",
+    "chapter": "ch09",
+    "level": "入门",
+    "title": "递归求阶乘",
+    "concept": "递归 = 自己调用自己 + 一个停下来的基线条件。缺了基线条件就会无限递归。",
+    "prompt": "定义递归函数 fact(n)：n<=1 返回 1，否则返回 n * fact(n-1)。输出 fact(5)。",
+    "condition": "输出 120，必须用递归（函数自己调用自己），不能用循环。",
+    "starter": "def fact(n):\n    # 基线条件：n <= 1 返回 1\n    # 递归：return n * fact(n - 1)\n",
+    "expected": "120",
+    "checks": [
+      {
+        "re": "def\\s+fact",
+        "message": "要定义递归函数 fact。"
+      },
+      {
+        "re": "fact\\s*\\(\\s*n\\s*-\\s*1\\s*\\)",
+        "message": "递归的关键：自己调用自己，规模减 1（fact(n - 1)）。"
+      }
+    ],
+    "hints": [
+      "先写 if n <= 1: return 1，这是递归的出口。",
+      "再写 return n * fact(n - 1)，最后 print(fact(5))。"
+    ],
+    "solution": "def fact(n):\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\n\nprint(fact(5))",
+    "solutionNote": "视频 P164 用同样的套路讲递归。把 print(fact(5)) 改成 fact(1000) 会撞递归深度上限——递归不是万能的。"
+  },
+  {
+    "kind": "output",
+    "id": "own-csv-fields",
+    "chapter": "ch10",
+    "level": "入门",
+    "title": "拆一行 CSV 数据",
+    "concept": "文件读取要在真实终端跑；这里练「读到内容之后怎么处理」——split 按分隔符拆字段。",
+    "prompt": "line = \"张三,8000,财务部\" 是从 CSV 文件读到的一行，拆出三个字段并输出。",
+    "condition": "输出 张三 8000 财务部（空格分隔），必须用 split。",
+    "starter": "line = \"张三,8000,财务部\"\n# 用 split 拆开，再按下标取出三个字段\n",
+    "expected": "张三 8000 财务部",
+    "checks": [
+      {
+        "re": "\\.split\\s*\\(",
+        "message": "要用 split(\",\") 拆字段。"
+      }
+    ],
+    "hints": [
+      "parts = line.split(\",\") 得到列表。",
+      "print(parts[0], parts[1], parts[2])。"
+    ],
+    "solution": "line = \"张三,8000,财务部\"\nparts = line.split(\",\")\nprint(parts[0], parts[1], parts[2])",
+    "solutionNote": "真实文件里这一行来自 for line in f:——读文件的部分第 10 章视频 P114-117 带着做。"
+  },
+  {
+    "kind": "output",
+    "id": "own-math-sqrt",
+    "chapter": "ch10",
+    "level": "入门",
+    "title": "导入模块用平方根",
+    "concept": "import 模块名 之后用 模块名.函数() 调用。标准库不用安装，导入就能用。",
+    "prompt": "导入 math 模块，输出 144 的平方根。",
+    "condition": "输出 12.0，必须 import math 并调用 math.sqrt。",
+    "starter": "# 导入 math 模块，求 144 的平方根\n",
+    "expected": "12.0",
+    "checks": [
+      {
+        "re": "import\\s+math",
+        "message": "要先 import math。"
+      },
+      {
+        "re": "math\\.sqrt",
+        "message": "用 math.sqrt(144)。"
+      }
+    ],
+    "hints": [
+      "第一行 import math。",
+      "print(math.sqrt(144))，结果是浮点数 12.0。"
+    ],
+    "solution": "import math\nprint(math.sqrt(144))",
+    "solutionNote": "也可以 from math import sqrt 然后直接 sqrt(144)——两种导入方式视频 P91-93 都讲了。"
+  },
+  {
+    "kind": "output",
+    "id": "own-phone-check",
+    "chapter": "ch15",
+    "level": "入门",
+    "title": "手机号格式校验",
+    "concept": "简单格式校验不用正则也能做：长度 + 全数字 + 开头。三个条件用 and 连起来。",
+    "prompt": "phone = \"13800138000\"，判断：11 位、全是数字、以 1 开头，输出判断结果。",
+    "condition": "输出 True，必须用 isdigit() 和 startswith()。",
+    "starter": "phone = \"13800138000\"\n# 三个条件：11 位、全是数字、以 1 开头\n",
+    "expected": "True",
+    "checks": [
+      {
+        "re": "\\.isdigit\\s*\\(",
+        "message": "要用 isdigit() 判断全数字。"
+      },
+      {
+        "re": "\\.startswith\\s*\\(",
+        "message": "要用 startswith(\"1\") 判断开头。"
+      }
+    ],
+    "hints": [
+      "len(phone) == 11 管长度。",
+      "三个条件用 and 连，print 出来。"
+    ],
+    "solution": "phone = \"13800138000\"\nprint(len(phone) == 11 and phone.isdigit() and phone.startswith(\"1\"))",
+    "solutionNote": "复杂模式（邮箱、身份证）才需要正则。杀鸡别用牛刀。"
+  },
+  {
+    "kind": "output",
+    "id": "own-sql-select",
+    "chapter": "ch16",
+    "level": "入门",
+    "title": "写一条 SELECT 语句",
+    "concept": "SQL 是和数据库说话的语言。这里练「把语句写对」；真正执行在终端的 sqlite3 里（视频 P131-133）。",
+    "prompt": "table = \"employees\"，用 f-string 拼出：SELECT name, salary FROM employees WHERE salary > 8000，并输出。",
+    "condition": "输出完整 SQL 语句，表名必须来自变量（用 f-string）。",
+    "starter": "table = \"employees\"\n# 用 f-string 拼出查询语句\n",
+    "expected": "SELECT name, salary FROM employees WHERE salary > 8000",
+    "checks": [
+      {
+        "re": "\\{table\\}",
+        "message": "表名要来自变量：f-string 里写 {table}。"
+      },
+      {
+        "re": "f\"",
+        "message": "用 f-string 拼语句（引号前写 f）。"
+      }
+    ],
+    "hints": [
+      "f\"SELECT name, salary FROM {table} WHERE salary > 8000\"。",
+      "SQL 关键字大写是惯例，小写也能跑。"
+    ],
+    "solution": "table = \"employees\"\nsql = f\"SELECT name, salary FROM {table} WHERE salary > 8000\"\nprint(sql)",
+    "solutionNote": "拼 SQL 时永远不要直接拼用户输入——会有 SQL 注入。真实项目用参数化查询（视频 P133）。"
+  },
+  {
+    "kind": "output",
+    "id": "own-chart-data",
+    "chapter": "ch17",
+    "level": "入门",
+    "title": "组装图表数据",
+    "concept": "pyecharts 要的数据就是「标签+数值」结构。浏览器练数据准备，画图在终端跑（视频 P99-107）。",
+    "prompt": "months = [\"1月\", \"2月\"]，values = [120, 90]，用 zip + 推导式组装 [{\"m\": 月份, \"v\": 数值}] 并输出。",
+    "condition": "输出 [{'m': '1月', 'v': 120}, {'m': '2月', 'v': 90}]，必须用 zip。",
+    "starter": "months = [\"1月\", \"2月\"]\nvalues = [120, 90]\n# 用 zip + 推导式组装图表数据\n",
+    "expected": "[{'m': '1月', 'v': 120}, {'m': '2月', 'v': 90}]",
+    "checks": [
+      {
+        "re": "zip\\s*\\(",
+        "message": "zip 把两个列表按位置配对。"
+      }
+    ],
+    "hints": [
+      "zip(months, values) 每次给一对 (m, v)。",
+      "[{\"m\": m, \"v\": v} for m, v in zip(months, values)]。"
+    ],
+    "solution": "months = [\"1月\", \"2月\"]\nvalues = [120, 90]\ndata = [{\"m\": m, \"v\": v} for m, v in zip(months, values)]\nprint(data)",
+    "solutionNote": "两个列表长度不一样时 zip 按短的截断——数据清洗时要先对齐。"
+  },
+  {
     "id": "mbpp-479",
     "kind": "assert",
     "level": "进阶",
@@ -1202,6 +1386,82 @@ window.PY_EXERCISE_BANK = [
   },
   {
     "kind": "output",
+    "id": "own-recursion-fib",
+    "chapter": "ch09",
+    "level": "进阶",
+    "title": "递归求斐波那契",
+    "concept": "斐波那契：前两项是 1，之后每项等于前两项之和。递归定义和数学定义一模一样。",
+    "prompt": "定义 fib(n)：n<=2 返回 1，否则返回 fib(n-1) + fib(n-2)。输出 fib(10)。",
+    "condition": "输出 55，必须用递归，两个递归调用都要有。",
+    "starter": "def fib(n):\n    # 前两项都是 1\n    # 之后每项 = 前两项之和\n",
+    "expected": "55",
+    "checks": [
+      {
+        "re": "fib\\s*\\(\\s*n\\s*-\\s*1\\s*\\)",
+        "message": "要有 fib(n - 1)。"
+      },
+      {
+        "re": "fib\\s*\\(\\s*n\\s*-\\s*2\\s*\\)",
+        "message": "还要有 fib(n - 2)。"
+      }
+    ],
+    "hints": [
+      "基线条件 if n <= 2: return 1。",
+      "return fib(n - 1) + fib(n - 2)。"
+    ],
+    "solution": "def fib(n):\n    if n <= 2:\n        return 1\n    return fib(n - 1) + fib(n - 2)\n\nprint(fib(10))",
+    "solutionNote": "这个写法会重复算很多遍，n 大了极慢——第 14 章的缓存装饰器就是治这个的。"
+  },
+  {
+    "kind": "output",
+    "id": "own-lambda-sort",
+    "chapter": "ch09",
+    "level": "进阶",
+    "title": "lambda 指定排序依据",
+    "concept": "sorted 的 key 参数接一个函数，lambda 是写一次性小函数的最短方式。",
+    "prompt": "pairs = [(\"b\", 2), (\"a\", 1)]，用 sorted + lambda 按元组第二个元素排序并输出。",
+    "condition": "输出 [('a', 1), ('b', 2)]，必须用 lambda 作 key。",
+    "starter": "pairs = [(\"b\", 2), (\"a\", 1)]\n# 用 sorted + lambda 按第二个元素排序\n",
+    "expected": "[('a', 1), ('b', 2)]",
+    "checks": [
+      {
+        "re": "lambda",
+        "message": "这题要练 lambda：key=lambda p: p[1]。"
+      }
+    ],
+    "hints": [
+      "key 告诉 sorted「拿什么去比」。",
+      "sorted(pairs, key=lambda p: p[1])。"
+    ],
+    "solution": "pairs = [(\"b\", 2), (\"a\", 1)]\nprint(sorted(pairs, key=lambda p: p[1]))",
+    "solutionNote": "按工资排员工表、按金额排流水，全是这一招。"
+  },
+  {
+    "kind": "output",
+    "id": "own-join-lines",
+    "chapter": "ch10",
+    "level": "进阶",
+    "title": "拼出要写进文件的内容",
+    "concept": "写文件前先把内容拼好：\"\\n\".join(列表) 用换行符把多行连成一个字符串。",
+    "prompt": "lines = [\"第一行\", \"第二行\", \"第三行\"]，用 join 拼成文件内容并输出。",
+    "condition": "输出三行文字，必须用 join，不能写三个 print。",
+    "starter": "lines = [\"第一行\", \"第二行\", \"第三行\"]\n# 用 join 拼成文件内容（换行符连接）\n",
+    "expected": "第一行\n第二行\n第三行",
+    "checks": [
+      {
+        "re": "\\.join\\s*\\(",
+        "message": "要用 \"\\n\".join(lines) 一次拼好。"
+      }
+    ],
+    "hints": [
+      "分隔符写在引号里：\"\\n\".join(lines)。",
+      "拼好是一个字符串，print 它自然分三行。"
+    ],
+    "solution": "lines = [\"第一行\", \"第二行\", \"第三行\"]\ncontent = \"\\n\".join(lines)\nprint(content)",
+    "solutionNote": "拼好的 content 在终端里一句 f.write(content) 就写进文件了。"
+  },
+  {
+    "kind": "output",
     "id": "own-try",
     "chapter": "ch11",
     "level": "进阶",
@@ -1227,6 +1487,190 @@ window.PY_EXERCISE_BANK = [
     ],
     "solution": "text = \"abc\"\ntry:\n    n = int(text)\n    print(n)\nexcept ValueError:\n    print(\"输入不是数字\")",
     "solutionNote": "别写裸 except:——它会把所有错误（包括你自己写错的变量名）一起吞掉。"
+  },
+  {
+    "kind": "output",
+    "id": "own-inherit-method",
+    "chapter": "ch13",
+    "level": "进阶",
+    "title": "子类继承父类",
+    "concept": "class 子类(父类): 就继承了父类的 __init__ 和方法，子类只需加自己的新东西。",
+    "prompt": "已有 Person 类（__init__ 存 name）。定义 Employee(Person)，加方法 report() 返回「name的报表已完成」。创建 Employee(\"张三\") 并输出 report()。",
+    "condition": "输出 张三的报表已完成，Employee 必须继承 Person。",
+    "starter": "class Person:\n    def __init__(self, name):\n        self.name = name\n\nclass Employee(Person):\n    # 补全 report 方法\n",
+    "expected": "张三的报表已完成",
+    "checks": [
+      {
+        "re": "class\\s+Employee\\s*\\(\\s*Person\\s*\\)",
+        "message": "继承写法：class Employee(Person):。"
+      },
+      {
+        "re": "def\\s+report",
+        "message": "还差 report 方法。"
+      }
+    ],
+    "hints": [
+      "子类不用重写 __init__，父类的会自动用上。",
+      "report 里 return self.name + \"的报表已完成\"。"
+    ],
+    "solution": "class Person:\n    def __init__(self, name):\n        self.name = name\n\nclass Employee(Person):\n    def report(self):\n        return self.name + \"的报表已完成\"\n\ne = Employee(\"张三\")\nprint(e.report())",
+    "solutionNote": "继承省掉重复代码。浏览器解释器暂不支持 super()，需要调父类方法时写 Person.__init__(self, ...)。"
+  },
+  {
+    "kind": "output",
+    "id": "own-inherit-override",
+    "chapter": "ch13",
+    "level": "进阶",
+    "title": "子类重写父类方法",
+    "concept": "子类定义和父类同名的方法，调用时就用子类的版本——这叫重写（override）。",
+    "prompt": "class Animal 有 speak() 返回 \"...\"。定义 Dog(Animal) 重写 speak() 返回 \"汪汪\"。创建 Dog() 并输出 speak()。",
+    "condition": "输出 汪汪，Dog 必须继承 Animal 并重写 speak。",
+    "starter": "class Animal:\n    def speak(self):\n        return \"...\"\n\nclass Dog(Animal):\n    # 重写 speak\n",
+    "expected": "汪汪",
+    "checks": [
+      {
+        "re": "class\\s+Dog\\s*\\(\\s*Animal\\s*\\)",
+        "message": "Dog 要继承 Animal。"
+      },
+      {
+        "re": "def\\s+speak",
+        "message": "Dog 里要重写 speak 方法。"
+      }
+    ],
+    "hints": [
+      "在 Dog 里再写一遍 def speak(self):，返回新内容。",
+      "print(Dog().speak())。"
+    ],
+    "solution": "class Animal:\n    def speak(self):\n        return \"...\"\n\nclass Dog(Animal):\n    def speak(self):\n        return \"汪汪\"\n\nprint(Dog().speak())",
+    "solutionNote": "同一个 speak()，不同动物不同叫声——多态就是「同一接口，各自实现」。"
+  },
+  {
+    "kind": "output",
+    "id": "own-closure-add",
+    "chapter": "ch14",
+    "level": "进阶",
+    "title": "闭包：记住外层变量",
+    "concept": "内层函数引用外层函数的变量，外层返回后变量依然活着——这就是闭包。",
+    "prompt": "定义 outer(x)，里面定义 inner(y) 返回 x+y，把 inner 返回。f = outer(10)，输出 f(5)。",
+    "condition": "输出 15，必须用闭包（inner 引用外层的 x）。",
+    "starter": "def outer(x):\n    # 定义 inner(y)，返回 x + y\n    # 把 inner 返回出去\n",
+    "expected": "15",
+    "checks": [
+      {
+        "re": "def\\s+inner",
+        "message": "要在 outer 里面定义 inner。"
+      },
+      {
+        "re": "return\\s+inner",
+        "message": "outer 要把 inner 返回出去（不是返回调用结果）。"
+      }
+    ],
+    "hints": [
+      "inner 里直接用外层的 x，不用传参。",
+      "return inner 返回的是函数本身，别加括号。"
+    ],
+    "solution": "def outer(x):\n    def inner(y):\n        return x + y\n    return inner\n\nf = outer(10)\nprint(f(5))",
+    "solutionNote": "f 记住了 x=10。装饰器就是闭包的最典型应用。"
+  },
+  {
+    "kind": "output",
+    "id": "own-extract-digits",
+    "chapter": "ch15",
+    "level": "进阶",
+    "title": "从混合文本里提取数字",
+    "concept": "浏览器没有 re 库，用字符方法完成同样的提取；在终端里 re.findall(r\"\\d+\", s) 一行搞定。",
+    "prompt": "s = \"订单A123金额456元\"，遍历每个字符，把数字拼起来输出。",
+    "condition": "输出 123456，必须用 isdigit() 判断。",
+    "starter": "s = \"订单A123金额456元\"\ndigits = \"\"\n# 遍历每个字符，是数字就拼进 digits\n",
+    "expected": "123456",
+    "checks": [
+      {
+        "re": "\\.isdigit\\s*\\(",
+        "message": "用 ch.isdigit() 判断是不是数字字符。"
+      }
+    ],
+    "hints": [
+      "for ch in s: 逐个取字符。",
+      "if ch.isdigit(): digits += ch。"
+    ],
+    "solution": "s = \"订单A123金额456元\"\ndigits = \"\"\nfor ch in s:\n    if ch.isdigit():\n        digits += ch\nprint(digits)",
+    "solutionNote": "正则的威力在「模式」：\\d+ 还能匹配连续数字段、小数、负数。视频 P136-145 系统讲。"
+  },
+  {
+    "kind": "output",
+    "id": "own-sql-insert",
+    "chapter": "ch16",
+    "level": "进阶",
+    "title": "写一条 INSERT 语句",
+    "concept": "INSERT INTO 表 (列...) VALUES (值...)。字符串值要带单引号，数字不用。",
+    "prompt": "name = \"张三\"，salary = 8500，拼出 INSERT INTO employees (name, salary) VALUES ('张三', 8500) 并输出。",
+    "condition": "输出完整 INSERT 语句，字符串值带单引号。",
+    "starter": "name = \"张三\"\nsalary = 8500\n# 拼出 INSERT 语句，字符串值要带单引号\n",
+    "expected": "INSERT INTO employees (name, salary) VALUES ('张三', 8500)",
+    "checks": [
+      {
+        "re": "\\{name\\}",
+        "message": "姓名要来自变量：写 {name}。"
+      },
+      {
+        "re": "\\{salary\\}",
+        "message": "工资要来自变量：写 {salary}。"
+      }
+    ],
+    "hints": [
+      "f\"INSERT INTO employees (name, salary) VALUES ('{name}', {salary})\"。",
+      "单引号写在 f-string 里面，别和外面的引号打架。"
+    ],
+    "solution": "name = \"张三\"\nsalary = 8500\nsql = f\"INSERT INTO employees (name, salary) VALUES ('{name}', {salary})\"\nprint(sql)",
+    "solutionNote": "列名和值一一对应。漏写列名时 VALUES 必须给全所有列。"
+  },
+  {
+    "kind": "output",
+    "id": "own-pie-share",
+    "chapter": "ch17",
+    "level": "进阶",
+    "title": "算饼图占比",
+    "concept": "饼图数据 = 每项 / 总和 * 100。round(数, 1) 保留一位小数。",
+    "prompt": "values = [300, 100, 600]，输出每项占总额的百分比（保留一位小数，每项一行）。",
+    "condition": "输出三行：30.0、10.0、60.0，必须用 round。",
+    "starter": "values = [300, 100, 600]\ntotal = sum(values)\n# 算每项占比（百分比，保留一位小数）\n",
+    "expected": "30.0\n10.0\n60.0",
+    "checks": [
+      {
+        "re": "round\\s*\\(",
+        "message": "用 round(x, 1) 保留一位小数。"
+      }
+    ],
+    "hints": [
+      "占比 = v / total * 100。",
+      "for v in values: print(round(v / total * 100, 1))。"
+    ],
+    "solution": "values = [300, 100, 600]\ntotal = sum(values)\nfor v in values:\n    print(round(v / total * 100, 1))",
+    "solutionNote": "round 是银行家舍入（.5 舍入到偶数），财务精确计算要用 decimal 模块。"
+  },
+  {
+    "kind": "output",
+    "id": "own-filter-names",
+    "chapter": "ch18",
+    "level": "进阶",
+    "title": "按条件筛人",
+    "concept": "遍历 + 条件 + 输出，是报表里「筛选」动作的最小单元。",
+    "prompt": "rows 是三条工资记录，输出工资大于 8000 的人名（每人一行）。",
+    "condition": "输出 乙（只有乙工资 > 8000），必须用条件判断。",
+    "starter": "rows = [{\"name\": \"甲\", \"salary\": 8000}, {\"name\": \"乙\", \"salary\": 9500}, {\"name\": \"丙\", \"salary\": 7200}]\n# 挑出工资大于 8000 的人，输出名字\n",
+    "expected": "乙",
+    "checks": [
+      {
+        "re": "if\\s+.*>\\s*8000",
+        "message": "要有 if 判断大于 8000。"
+      }
+    ],
+    "hints": [
+      "for r in rows: 里面 if r[\"salary\"] > 8000:。",
+      "注意是大于，8000 本身不算。"
+    ],
+    "solution": "rows = [{\"name\": \"甲\", \"salary\": 8000}, {\"name\": \"乙\", \"salary\": 9500}, {\"name\": \"丙\", \"salary\": 7200}]\nfor r in rows:\n    if r[\"salary\"] > 8000:\n        print(r[\"name\"])",
+    "solutionNote": "把条件换成列表推导式 [r[\"name\"] for r in rows if ...] 更紧凑，但新手先把循环写熟。"
   },
   {
     "id": "mbpp-165",
@@ -1305,5 +1749,57 @@ window.PY_EXERCISE_BANK = [
     ],
     "solution": "class Book:\n    def __init__(self, title, price):\n        self.title = title\n        self.price = price\n\n    def info(self):\n        return f\"书名：{self.title}，价格：{self.price}\"\n\nb = Book(\"Python入门\", 59)\nprint(b.info())",
     "solutionNote": "方法第一个参数永远是 self，调用时不用手动传。"
+  },
+  {
+    "kind": "output",
+    "id": "own-manual-decorate",
+    "chapter": "ch14",
+    "level": "挑战",
+    "title": "手动装饰一个函数",
+    "concept": "@装饰器 本质就是 func = decorator(func) 的语法糖。浏览器解释器暂不支持 @，手动写效果完全一样。",
+    "prompt": "已有 bold(fn)：返回 wrap，wrap 给结果包上 **。已有 say() 返回 \"hi\"。手动装饰 say 后输出 say()。",
+    "condition": "输出 **hi**，必须写 say = bold(say)。",
+    "starter": "def bold(fn):\n    def wrap():\n        return \"**\" + fn() + \"**\"\n    return wrap\n\ndef say():\n    return \"hi\"\n\n# 手动装饰：say = bold(say)\n",
+    "expected": "**hi**",
+    "checks": [
+      {
+        "re": "say\\s*=\\s*bold\\s*\\(\\s*say\\s*\\)",
+        "message": "装饰的本质一行：say = bold(say)。"
+      }
+    ],
+    "hints": [
+      "bold(say) 返回 wrap 函数。",
+      "把返回值赋回给 say，再调用 say()。"
+    ],
+    "solution": "def bold(fn):\n    def wrap():\n        return \"**\" + fn() + \"**\"\n    return wrap\n\ndef say():\n    return \"hi\"\n\nsay = bold(say)\nprint(say())",
+    "solutionNote": "在终端里把最后两行换成 @bold 写在 def say 上面，就是视频 P155-161 的写法。"
+  },
+  {
+    "kind": "output",
+    "id": "own-mini-report",
+    "chapter": "ch18",
+    "level": "挑战",
+    "title": "迷你工资报表",
+    "concept": "综合案例的缩影：遍历字典列表 → 累加、打擂台 → 格式化输出。第 18 章的项目就是这套套路放大。",
+    "prompt": "rows 是三条工资记录（字典列表）。求总工资、平均工资（一位小数）、工资最高的人，输出一行：总工资 24700，平均 8233.3，最高 乙。",
+    "condition": "输出 总工资 24700，平均 8233.3，最高 乙，必须遍历计算，不能手写结果。",
+    "starter": "rows = [{\"name\": \"甲\", \"salary\": 8000}, {\"name\": \"乙\", \"salary\": 9500}, {\"name\": \"丙\", \"salary\": 7200}]\n# 遍历求总和、找最高、算平均，最后格式化输出\n",
+    "expected": "总工资 24700，平均 8233.3，最高 乙",
+    "checks": [
+      {
+        "re": "for\\s+\\w+\\s+in\\s+rows",
+        "message": "要遍历 rows 计算，不能手写答案。"
+      },
+      {
+        "re": "f\"",
+        "message": "用 f-string 格式化输出（平均数保留一位小数）。"
+      }
+    ],
+    "hints": [
+      "total 累加，best 打擂台（初始 rows[0]）。",
+      "avg = total / len(rows)，f-string 里 {avg:.1f}。"
+    ],
+    "solution": "rows = [{\"name\": \"甲\", \"salary\": 8000}, {\"name\": \"乙\", \"salary\": 9500}, {\"name\": \"丙\", \"salary\": 7200}]\ntotal = 0\nbest = rows[0]\nfor r in rows:\n    total += r[\"salary\"]\n    if r[\"salary\"] > best[\"salary\"]:\n        best = r\navg = total / len(rows)\nprint(f\"总工资 {total}，平均 {avg:.1f}，最高 {best['name']}\")",
+    "solutionNote": "把 rows 换成从 CSV 文件读来的真实数据，就是第 18 章综合案例的骨架。"
   }
 ];

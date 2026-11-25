@@ -707,15 +707,26 @@
       return progress[id];
     }
 
-    function renderList() {
-      // 按课程章节排（ch01 → ch18），同一章内按难度。这样能跟着课程顺序往下走，
-      // 而不是被拼音顺序打散——「交错练习」靠复习队列承担，练习场保持可预期。
+    // 按课程章节排（ch01 → ch18），同一章内按难度。这样能跟着课程顺序往下走，
+    // 而不是被拼音顺序打散——「交错练习」靠复习队列承担，练习场保持可预期。
+    function orderedExercises() {
       const order = { "入门": 0, "进阶": 1, "挑战": 2 };
-      const sorted = [...EXERCISES].sort((a, b) =>
+      return [...EXERCISES].sort((a, b) =>
         String(a.chapter || "ch99").localeCompare(String(b.chapter || "ch99")) ||
         (order[a.level] - order[b.level]) ||
         a.title.localeCompare(b.title, "zh"));
-      listEl.innerHTML = sorted.map(item => {
+    }
+    /* 通关后指引下一道未通过的题：优先顺序上的下一道，全书通关后从头回绕 */
+    function nextUnpassed() {
+      const list = orderedExercises();
+      const idx = list.findIndex(e => e.id === current.id);
+      for (let i = idx + 1; i < list.length; i++) if (!progress[list[i].id]?.passed) return list[i];
+      for (let i = 0; i < idx; i++) if (!progress[list[i].id]?.passed) return list[i];
+      return null;
+    }
+
+    function renderList() {
+      listEl.innerHTML = orderedExercises().map(item => {
         const st = progress[item.id] || {};
         const mark = st.mastered ? "✓✓" : st.passed ? "✓" : "";
         return `<button class="ex-item${item.id === current.id ? " is-current" : ""}" data-ex="${item.id}" type="button">
@@ -822,6 +833,10 @@
       const outcome = check(current.id, editor.value, { withHint: false });
       persist();
 
+      // 三重同步反馈（Algo Lab 模式）：再跑一遍带真实执行轨迹，供逐行回放
+      const codeSnap = editor.value;
+      const traced = window.PyExec ? window.PyExec.run(codeSnap, { inputs: current.inputs || [], trace: true }) : null;
+
       result.hidden = false;
       selfCheck.hidden = true;
 
@@ -830,6 +845,7 @@
         const isSyntax = outcome.error && /Syntax|Indentation/.test(outcome.error.type);
         result.innerHTML = `<div class="res-head"><strong>${isSyntax ? "语法没通过" : "代码没跑通"}</strong>
           <span class="res-sub">先修掉这个错误，再谈结果对不对</span></div>` + renderError(outcome);
+        attachReplay(traced, codeSnap);
         return;
       }
 
@@ -855,6 +871,13 @@
         renderProgress();
         renderList();
         showSelfCheck();
+        const next = nextUnpassed();
+        if (next) {
+          result.innerHTML += `<div class="res-next"><button class="btn accent" id="exNext" type="button">下一题：${esc(next.title)} →</button><span class="res-next-sub">${esc(next.chapter)} · ${esc(next.level)}</span></div>`;
+          result.querySelector("#exNext")?.addEventListener("click", () => selectExercise(next.id));
+        }
+        window.dispatchEvent(new CustomEvent("wb-progress"));
+        attachReplay(traced, codeSnap);
         return;
       }
 
@@ -866,6 +889,51 @@
         html += `<ul class="res-missing">${outcome.missing.map(m => `<li>${esc(m)}</li>`).join("")}</ul>`;
       }
       result.innerHTML = html;
+      attachReplay(traced, codeSnap);
+    }
+
+    /* 执行回放：代码逐行高亮 + 输出同步揭示 + 顺序动画，全部来自真实解释器轨迹。
+     * 点「跳过动画」立即看完整结果；再点一次重新回放。 */
+    function attachReplay(tr, codeSnap) {
+      if (!tr || !tr.trace || !tr.trace.length) return;
+      const bar = document.createElement("div");
+      bar.className = "replay-bar";
+      bar.innerHTML = `<button class="btn small" type="button">▶ 回放执行</button><span class="replay-sub">${tr.trace.length} 步真实执行轨迹 · 代码高亮与输出同步</span>`;
+      result.appendChild(bar);
+      const btn = bar.querySelector("button");
+      let timer = null, box = null;
+      const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+      const finish = () => {
+        stop();
+        if (box) {
+          box.querySelector(".rl.hl")?.classList.remove("hl");
+          box.querySelector(".replay-out").textContent = tr.raw.replace(/\n$/, "");
+        }
+        btn.textContent = "↺ 再回放一次";
+      };
+      const start = () => {
+        stop();
+        if (!box) { box = document.createElement("div"); box.className = "replay"; result.appendChild(box); }
+        const lines = String(codeSnap).split("\n");
+        box.innerHTML = `<div class="replay-code">` + lines.map(l => `<span class="rl">${esc(l) || " "}</span>`).join("") + `</div><pre class="replay-out"></pre>`;
+        const spans = box.querySelectorAll(".rl");
+        const outEl = box.querySelector(".replay-out");
+        const ev = tr.trace, N = ev.length;
+        const stride = N > 400 ? Math.ceil(N / 400) : 1;
+        const ms = Math.max(40, Math.min(140, Math.round(6000 / Math.ceil(N / stride))));
+        let i = 0, prev = null;
+        btn.textContent = "⏩ 跳过动画";
+        timer = setInterval(() => {
+          if (i >= N) { finish(); return; }
+          const e = ev[i];
+          if (prev) prev.classList.remove("hl");
+          const sp = spans[e.line - 1];
+          if (sp) { sp.classList.add("hl"); sp.scrollIntoView({ block: "nearest" }); prev = sp; }
+          outEl.textContent = tr.raw.slice(0, e.out).replace(/\n$/, "");
+          i += stride;
+        }, ms);
+      };
+      btn.addEventListener("click", () => { if (timer) finish(); else start(); });
     }
 
     function showSelfCheck() {
@@ -957,9 +1025,20 @@
       });
     });
 
+    /* 章节学习页 / 首页的钩子：跳到指定题、查询本章练习进度 */
+    window.__wbOpenExercise = selectExercise;
+    window.__wbChapterStats = (chId) => {
+      const list = EXERCISES.filter(e => e.chapter === chId);
+      const passed = list.filter(e => progress[e.id]?.passed).length;
+      const first = list.find(e => !progress[e.id]?.passed);
+      return { total: list.length, passed, firstId: first ? first.id : null };
+    };
+
     renderList();
     renderProgress();
     selectExercise(EXERCISES[0].id);
+    /* 通知章节学习页：练习进度已就绪（app.js 启动早于本 init，需要补一次刷新） */
+    window.dispatchEvent(new CustomEvent("wb-progress"));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });

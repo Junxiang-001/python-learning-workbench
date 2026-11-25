@@ -1755,6 +1755,11 @@
   /* ============================================================
      语句执行
      ============================================================ */
+  /* 执行轨迹（Algo Lab「三重同步反馈」的数据基础）：
+   * run(code, {trace:true}) 时，每条语句执行成功后记录 {line, out}，
+   * out 是截至该语句产出的原始输出字符数。UI 据此逐行高亮代码并同步揭示输出。 */
+  let TRACE = null;
+
   function execBlock(stmts, scope) {
     for (const s of stmts) {
       tick();
@@ -1765,6 +1770,7 @@
   function execStmt(node, scope) {
     try {
       execStmtInner(node, scope);
+      if (TRACE && TRACE.events.length < 4000) TRACE.events.push({ line: node.line, out: TRACE.mark() });
     } catch (e) {
       if (e instanceof PyError && !e.line) e.line = node.line;
       throw e;
@@ -2109,11 +2115,14 @@
     const opts = options || {};
     STEPS = 0;
     const rawLines = [];
+    let outLen = 0;
+    TRACE = opts.trace ? { events: [], mark: () => outLen } : null;
     CTX = {
       push(text) {
         // 模拟 Python 的换行：end="\n" 会产生新的一行
         const chunk = String(text);
         rawLines.push(chunk);
+        outLen += chunk.length;
       },
       inputs: Array.isArray(opts.inputs) ? opts.inputs.slice() : [],
       inputIndex: 0,
@@ -2157,12 +2166,16 @@
 
     const raw = rawLines.join("");
     const stdout = raw.replace(/\n$/, "");
+    const trace = TRACE ? TRACE.events : null;
+    TRACE = null;
     return {
       ok: !error,
       stdout,
+      raw,
       lines: stdout === "" ? [] : stdout.split("\n"),
       error,
-      uses
+      uses,
+      trace
     };
   }
 
