@@ -91,6 +91,9 @@ function ok(cond, label) {
   console.log('== 章节学习页 ==');
   ok(d.querySelectorAll('#chapterGuide .cg-step').length === 4, '四步指南渲染');
   ok(/第0?1章/.test(d.querySelector('#noteTitle').textContent), '默认加载第1章');
+  // 首页建议文案须与「互动课堂为主、视频选学」的现状一致
+  const appSrc = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+  ok(!/看 5 分钟视频/.test(appSrc), '首页建议不再说「看视频」（已改为互动课堂）');
   ok(d.querySelector('#chapterVideos .cv-title').textContent.includes('零基础财务Python数据分析'), '视频区显示正确课程名');
   // 展开视频区（播放清单只在展开后渲染）
   d.querySelector('#cvToggle').click();
@@ -176,6 +179,10 @@ function ok(cond, label) {
   d.querySelector('.tab[data-view="practice"]').click();
   await sleep(50);
   ok(!d.querySelector('#view-practice').hidden, '练习场视图激活');
+  // CSS 契约：练习场容器不得裁切内容（否则运行按钮与结果区不可达）
+  const themeSrc = fs.readFileSync(path.join(ROOT, 'theme.css'), 'utf8');
+  ok(!/\.exercise-app\s*{[^}]*overflow:\s*hidden/.test(themeSrc), '练习场容器不再 overflow:hidden 裁掉运行栏');
+  ok(/\.exercise-app\s*{[^}]*overflow-y:\s*auto/.test(themeSrc), '练习场容器可纵向滚动');
   ok(d.querySelectorAll('#exerciseList > *').length === 88, '练习列表渲染 88 题');
   const api = w.PythonExercises;
   const ex = api.exercises.find(e => e.id === 'own-recursion-fact');

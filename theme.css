@@ -747,7 +747,9 @@ main#main { background: none; flex: 1; min-height: 0; }
 /* ============================================================
    8. 练习场
    ============================================================ */
-.exercise-app { padding: 0; overflow: hidden; }
+/* 可滚动而非裁切：编辑器 + 运行栏 + 结果区总高可能超过容器，
+   overflow:hidden 会把「运行/下一题」按钮裁到不可见（2026-11-25 浏览器验收发现）。 */
+.exercise-app { padding: 0; overflow-y: auto; max-height: calc(100vh - 210px); min-height: 0; }
 
 .practice-head {
   display: flex;
@@ -859,7 +861,8 @@ main#main { background: none; flex: 1; min-height: 0; }
 #exerciseCode {
   display: block;
   width: 100%;
-  min-height: 240px;
+  min-height: 180px;
+  max-height: 320px;
   border: 0;
   border-radius: 0;
   background: var(--panel);

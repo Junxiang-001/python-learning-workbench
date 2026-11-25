@@ -1374,7 +1374,7 @@ function getPersonalizedSuggestion() {
     return {
       icon: "▶",
       title: "开始第 1 章",
-      desc: "看 5 分钟视频，写出你的第一行 Python",
+      desc: "跟着互动课堂，亲手跑出你的第一行 Python",
       action: () => {
         curChapter = "ch01";
         loadChapter();
