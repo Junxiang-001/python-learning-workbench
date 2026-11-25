@@ -1,0 +1,178 @@
+{
+  "ch12": {
+    "intro": "类是月饼模具，对象是压出来的月饼。给账户画图纸，再开真账户。",
+    "steps": [
+      {
+        "t": "类是模具，对象是月饼",
+        "say": "做月饼要先有模具。类就是模具，规定月饼长什么样；拿模具一压，就得到一个真月饼——对象。财务也一样：先画一张「账户」图纸（class），再照着开出真账户。Account(\"小雨\", 100) 就是压月饼的那一下，__init__ 负责把数据填进去。",
+        "code": "class Account:\n    def __init__(self, owner, balance):\n        self.owner = owner\n        self.balance = balance\n\na = Account(\"小雨\", 100)\nprint(a.owner)\nprint(a.balance)",
+        "out": "小雨\n100",
+        "watch": "模具 Account 压出了对象 a：a.owner 是「小雨」，a.balance 是 100。图纸上的空格被填上了真数据。",
+        "ask": { "q": "先猜一猜：运行后会打印哪两样东西？", "options": ["小雨 和 100", "Account 和 a", "owner 和 balance"], "a": 0 }
+      },
+      {
+        "t": "__init__ 和 self",
+        "say": "__init__ 是「出厂设置」：每压一个月饼，它自动跑一次，把馅料填好。self 就是「这个对象自己」——self.owner = owner 意思是把传进来的名字贴到我自己的额头上。创建 a 时 self 指 a，创建 b 时 self 指 b，各贴各的，绝不串门。",
+        "code": "class Account:\n    def __init__(self, owner, balance):\n        print(f\"正在给 {owner} 开账户\")\n        self.owner = owner\n        self.balance = balance\n\na = Account(\"小雨\", 100)\nb = Account(\"阿明\", 50)\nprint(a.balance, b.balance)",
+        "out": "正在给 小雨 开账户\n正在给 阿明 开账户\n100 50",
+        "watch": "「正在给…开账户」打印了两次——__init__ 每创建一个对象自动跑一次。self 分别指 a 和 b，各贴各的数据。",
+        "ask": { "q": "创建 a 和 b 两个对象，「正在给…开账户」会打印几次？", "options": ["1 次", "2 次", "0 次，要手动调用"], "a": 1 }
+      },
+      {
+        "t": "方法：对象会的动作",
+        "say": "属性是对象「有什么」，方法是对象「会干什么」。方法就是住在类里的函数，第一个参数固定写 self。存钱时 self.balance 找到的是「我自己的余额」，加完钱还记在我身上。调用 a.deposit(50) 不用传 self，Python 自动把 a 塞进去。",
+        "code": "class Account:\n    def __init__(self, balance):\n        self.balance = balance\n    def deposit(self, money):\n        self.balance = self.balance + money\n        print(f\"存入 {money} 元，余额 {self.balance}\")\n\na = Account(100)\na.deposit(50)\na.deposit(20)",
+        "out": "存入 50 元，余额 150\n存入 20 元，余额 170",
+        "watch": "余额 100→150→170，一直记在 a 自己身上。调用时没传 self，是 Python 自动把 a 塞进去的。"
+      },
+      {
+        "t": "两个对象互不影响",
+        "say": "同一个模具压出的月饼，咬掉一口，另一个不会少。对象也一样：a 存了钱，b 的余额纹丝不动，因为 self 各指各的，数据各存各的。财务对账时，每个账户就是一本独立的账，谁也别想串改谁。",
+        "code": "class Account:\n    def __init__(self, balance):\n        self.balance = balance\n    def deposit(self, money):\n        self.balance = self.balance + money\n\na = Account(100)\nb = Account(100)\na.deposit(50)\nprint(\"a:\", a.balance)\nprint(\"b:\", b.balance)",
+        "out": "a: 150\nb: 100",
+        "watch": "a 涨了 50 变 150，b 还是 100。两个对象共用一个类，数据却完全独立，互不影响。",
+        "ask": { "q": "a 存了 50 元后，b 的余额打印出来是多少？", "options": ["150", "100", "50"], "a": 1 }
+      },
+      {
+        "t": "封装：钱要走正门",
+        "say": "封装就是「数据藏进对象里，改动必须走规定的方法」。像银行柜台：不能伸手进金库抓钱，必须走存取款窗口。窗口里还能立规矩——存钱必须是正数，负数直接拒收。数据有了门卫，就不怕被乱改。",
+        "code": "class Account:\n    def __init__(self, balance):\n        self.balance = balance\n    def deposit(self, money):\n        if money <= 0:\n            print(\"金额必须大于 0，拒收\")\n            return\n        self.balance = self.balance + money\na = Account(100)\na.deposit(-50)\na.deposit(30)\nprint(a.balance)",
+        "out": "金额必须大于 0，拒收\n130",
+        "watch": "-50 被门卫拦下，余额没变；30 走正门进来，100 变 130。规矩写在方法里，谁来存钱都得守。",
+        "ask": { "q": "-50 被拒收、又存入 30 后，最后打印的余额是多少？", "options": ["50", "100", "130"], "a": 2 }
+      }
+    ]
+  },
+  "ch13": {
+    "intro": "儿子继承老爸的手艺还能改良；一声令下，猫狗各叫各的。",
+    "steps": [
+      {
+        "t": "继承：儿子接老爸的手艺",
+        "say": "老爸会做账，儿子不用从头学。写 class TravelBill(Bill)，括号里放上老爸的名字，老爸的本事就全继承过来了。差旅报销单「是一种」报销单，所以它生来就会老爸的 __init__ 和 show。这就是继承：手艺传下来，不用重学。",
+        "code": "class Bill:\n    def __init__(self, amount):\n        self.amount = amount\n    def show(self):\n        print(f\"报销金额：{self.amount} 元\")\n\nclass TravelBill(Bill):\n    pass\n\nt = TravelBill(300)\nt.show()",
+        "out": "报销金额：300 元",
+        "watch": "TravelBill 里只有一个 pass（占位空着），却直接用了老爸的 __init__ 和 show。继承就是白拿手艺。",
+        "ask": { "q": "TravelBill 里只有 pass，t.show() 会打印什么？", "options": ["报销金额：300 元", "什么都不打印", "会报错"], "a": 0 }
+      },
+      {
+        "t": "重写：儿子改良手艺",
+        "say": "继承不是照抄。儿子觉得老爸的做法不够好，就在自己类里写一个同名方法，把老爸的盖掉——这叫重写。差旅报销要贴发票，所以 TravelBill 自己写了新版 show。从此 t.show() 用的是儿子的新版，b.show() 还是老爸的原版。",
+        "code": "class Bill:\n    def show(self):\n        print(\"普通报销单\")\n\nclass TravelBill(Bill):\n    def show(self):\n        print(\"差旅报销单：请附发票和行程单\")\n\nb = Bill()\nt = TravelBill()\nb.show()\nt.show()",
+        "out": "普通报销单\n差旅报销单：请附发票和行程单",
+        "watch": "同一个名字 show，两个类各有一份。对象调用时先找自己类里的，找到就用——儿子的新版盖过老爸的。"
+      },
+      {
+        "t": "点名调用老爸的方法",
+        "say": "重写之后还想用老爸的原版怎么办？直接点名：Bill.show(self)，意思是「用老爸那份做法，作用在我自己身上」。就像儿子改良了菜谱，偶尔还想按老方子做一次。注意：self 要亲手传进去，先跑老爸的步骤，再跑自己新加的。",
+        "code": "class Bill:\n    def show(self):\n        print(\"核对金额\")\n\nclass TravelBill(Bill):\n    def show(self):\n        Bill.show(self)\n        print(\"再核对发票\")\n\nt = TravelBill()\nt.show()",
+        "out": "核对金额\n再核对发票",
+        "watch": "Bill.show(self) 先跑老爸的「核对金额」，再跑儿子新加的「再核对发票」。两段都没丢，继承且改良。",
+        "ask": { "q": "t.show() 会打印几行？", "options": ["1 行", "2 行", "3 行"], "a": 1 }
+      },
+      {
+        "t": "多态：一声令下各显神通",
+        "say": "多态就是「同一个命令，不同对象各自响应」。像喊一声「叫！」：猫喵喵，狗汪汪，不用先问它是谁。财务也一样：喊一声 summary，普通单、差旅单、餐费单各打各的格式。循环里只管喊命令，不管对方是谁。",
+        "code": "class Bill:\n    def summary(self):\n        print(\"单据：普通报销\")\nclass TravelBill(Bill):\n    def summary(self):\n        print(\"单据：差旅报销\")\nclass MealBill(Bill):\n    def summary(self):\n        print(\"单据：餐费报销\")\n\nfor b in [Bill(), TravelBill(), MealBill()]:\n    b.summary()",
+        "out": "单据：普通报销\n单据：差旅报销\n单据：餐费报销",
+        "watch": "循环只写了一句 b.summary()，三种单据却打出三种内容。命令相同，响应各不同——这就是多态。",
+        "ask": { "q": "循环喊三次 summary，第二句打印什么？", "options": ["单据：普通报销", "单据：差旅报销", "单据：餐费报销"], "a": 1 }
+      },
+      {
+        "t": "类属性：全班共用的黑板",
+        "say": "实例属性是每人自己的小本子（self.amount），类属性是挂在教室墙上的大黑板——直接写在类里、不带 self 的 limit。所有对象抬头看到的是同一块黑板：公司统一报销上限 500 元，人人遵守。黑板共享，本子各记各的。",
+        "code": "class Bill:\n    limit = 500\n    def __init__(self, amount):\n        self.amount = amount\n\na = Bill(300)\nb = Bill(400)\nprint(a.limit, b.limit)\nprint(a.amount, b.amount)",
+        "out": "500 500\n300 400",
+        "watch": "a.limit 和 b.limit 都是 500：类属性全员共享；amount 一个 300 一个 400：实例属性各记各的。",
+        "ask": { "q": "a.limit 和 b.limit 打印出来是？", "options": ["500 500", "300 400", "500 400"], "a": 0 }
+      }
+    ]
+  },
+  "ch14": {
+    "intro": "函数背上书包记住变量，再套个外壳加功能。汇率工厂开工。",
+    "steps": [
+      {
+        "t": "函数里还能住函数",
+        "say": "函数里面可以再定义一个小函数，就像大房子里隔出一个小房间。小房间能直接用大房子里的东西。下面 outer 里住着 inner，inner 张嘴就能喊出 outer 的 message，不用递纸条（传参数）。这是闭包的第一步：函数套函数。",
+        "code": "def outer():\n    message = \"发票已收到\"\n    def inner():\n        print(message)\n    inner()\n\nouter()",
+        "out": "发票已收到",
+        "watch": "inner 住在 outer 里，直接用到了 outer 的 message，没传一个参数。小房间拿大房间的东西，天经地义。"
+      },
+      {
+        "t": "闭包：函数背了个书包",
+        "say": "outer 把 inner 返回出去，inner 走到哪都背着 outer 的变量——像书包里装着课本，离开教室也忘不了。make_rate(7) 造出一个「记住 1 美元换 7 元」的换算函数，之后每次调用都带着这个 7。函数背书包，这就是闭包。",
+        "code": "def make_rate(rate):\n    def convert(dollars):\n        return dollars * rate\n    return convert\n\nto_yuan = make_rate(7)\nprint(to_yuan(100))\nprint(to_yuan(200))",
+        "out": "700\n1400",
+        "watch": "make_rate 早执行完了，to_yuan 还记得 rate=7——变量被装进书包带走了。100 变 700，200 变 1400。",
+        "ask": { "q": "to_yuan(200) 会打印多少？", "options": ["200", "1400", "207"], "a": 1 }
+      },
+      {
+        "t": "工厂：一条生产线",
+        "say": "工厂模式就是「一条生产线，按需出货」。make_rate 是生产线：传 7 产出记着 7 的函数，传 8 产出记着 8 的函数。两个函数各背各的书包，互不干扰。财务要几套汇率、几档换算率，一条生产线全搞定，不用复制粘贴代码。",
+        "code": "def make_rate(rate):\n    def convert(dollars):\n        return dollars * rate\n    return convert\n\nr7 = make_rate(7)\nr8 = make_rate(8)\nprint(r7(100))\nprint(r8(100))",
+        "out": "700\n800",
+        "watch": "同样 100 美元，r7 算出 700，r8 算出 800。工厂每开工一次，就产出一个记住不同汇率的新函数。",
+        "ask": { "q": "r8(100) 会打印多少？", "options": ["700", "800", "100"], "a": 1 }
+      },
+      {
+        "t": "装饰器：给函数套外壳",
+        "say": "装饰器就是「给函数套层外壳，加功能不改本体」，像给手机套壳：手机还是那部手机，多了防摔。audit 是外壳工厂，造出的 wrapper 先喊「审核开始」，再调用原函数，最后喊「审核结束」。浏览器不支持 @ 语法，我们手动套：submit = audit(submit)。",
+        "code": "def audit(fn):\n    def wrapper(money):\n        print(\"审核开始\")\n        result = fn(money)\n        print(\"审核结束\")\n        return result\n    return wrapper\ndef submit(money):\n    print(f\"提交报销 {money} 元\")\n    return money\nsubmit = audit(submit)\nprint(submit(300))",
+        "out": "审核开始\n提交报销 300 元\n审核结束\n300",
+        "watch": "submit 本体一行没改，套壳后前后自动多了审核提示。最后的 300 是原函数的返回值，外壳原样递回。",
+        "ask": { "q": "套壳后调用 submit(300)，第一句打印什么？", "options": ["提交报销 300 元", "审核开始", "审核结束"], "a": 1 }
+      },
+      {
+        "t": "书包里的数还能涨",
+        "say": "闭包不光能「记住」，还能「养」一个数。make_counter 造出一台报销单取号机：box 是它私有的号码本，每取一次号加 1。外面碰不到 box，只有机器自己能改。书包里的东西一直在长，这就是闭包记状态的本事。",
+        "code": "def make_counter():\n    box = [0]\n    def count():\n        box[0] = box[0] + 1\n        return box[0]\n    return count\n\nc = make_counter()\nprint(c())\nprint(c())\nprint(c())",
+        "out": "1\n2\n3",
+        "watch": "三次调用打印 1、2、3——box 一直活在书包里没被重置，每次都在上次基础上加 1。",
+        "ask": { "q": "第三次调用 c() 打印什么？", "options": ["1", "2", "3"], "a": 2 }
+      }
+    ]
+  },
+  "ch10": {
+    "intro": "浏览器不能真开文件，用列表扮演文件，学会 r/w/a 的道理。",
+    "steps": [
+      {
+        "t": "把列表当成一个文件",
+        "say": "先说实话：这个浏览器教室不能真的打开你电脑上的文件，真实文件操作要去本地终端跑。所以我们用列表来「扮演」文件：lines 里每个字符串就是一行。先把读写的道理学会，道理和真文件一模一样。",
+        "code": "lines = [\"1月报销 300 元\", \"2月报销 500 元\", \"3月报销 200 元\"]\nprint(\"文件共有\", len(lines), \"行\")\nfor line in lines:\n    print(line)",
+        "out": "文件共有 3 行\n1月报销 300 元\n2月报销 500 元\n3月报销 200 元",
+        "watch": "列表的三个元素就是文件的三行。for 走一遍，等于把文件从头读了一遍——真文件也是这样逐行读的。"
+      },
+      {
+        "t": "r 模式：只读一行行看",
+        "say": "r 是 read，只读模式：从头看到尾，一个字都不改，像翻账本只能看不能涂。真实写法是 open(\"账本.txt\", \"r\", encoding=\"utf-8\")，再 for line in f 逐行读。这里用遍历列表演同一件事：一行行拿出来看，看完列表原封不动。",
+        "code": "lines = [\"收入 1000\", \"支出 300\", \"支出 200\"]\nfor line in lines:\n    print(\"读到:\", line)\nprint(\"共读取\", len(lines), \"行\")",
+        "out": "读到: 收入 1000\n读到: 支出 300\n读到: 支出 200\n共读取 3 行",
+        "watch": "遍历前后 lines 一个样：r 模式只看不改。逐行读的好处是文件再大也一行行进内存，不会一口撑爆。",
+        "ask": { "q": "最后一行会打印什么？", "options": ["共读取 3 行", "共读取 0 行", "读到: 支出 200"], "a": 0 }
+      },
+      {
+        "t": "w 模式：清空重写",
+        "say": "w 是 write，霸道模式：一打开就把旧内容全部清空，再写新的，像把黑板擦干净重写。真实文件里 w 很危险——旧账瞬间没了！这里用「重新赋值」来演：lines 直接换成新列表，旧的三行彻底消失。用 w 之前一定想清楚。",
+        "code": "lines = [\"旧账 1\", \"旧账 2\", \"旧账 3\"]\nprint(\"重写前:\", len(lines), \"行\")\nlines = [\"新账：本月合计 1000 元\"]\nprint(\"重写后:\", len(lines), \"行\")\nfor line in lines:\n    print(line)",
+        "out": "重写前: 3 行\n重写后: 1 行\n新账：本月合计 1000 元",
+        "watch": "重新赋值后只剩 1 行，旧三行全没了。真实 w 模式就是这样：先清空再写入，旧账一笔不剩。",
+        "ask": { "q": "「重写后」打印几行？", "options": ["3 行", "1 行", "4 行"], "a": 1 }
+      },
+      {
+        "t": "a 模式：往后追加",
+        "say": "a 是 append，追加模式：不动旧内容，新内容乖乖排到末尾，像记账本接着往下记，前面的账一笔不丢。列表的 append 就是它的替身。每天记一笔流水就该用 a，千万别用 w 把历史擦掉。",
+        "code": "lines = [\"1日 收入 100\", \"2日 支出 30\"]\nlines.append(\"3日 支出 20\")\nlines.append(\"4日 收入 50\")\nfor line in lines:\n    print(line)\nprint(\"现在共\", len(lines), \"行\")",
+        "out": "1日 收入 100\n2日 支出 30\n3日 支出 20\n4日 收入 50\n现在共 4 行",
+        "watch": "旧两行原封不动，新两行排在后面，共 4 行。a 模式只加不删，是记流水账的标配。",
+        "ask": { "q": "追加两笔后，「现在共几行」？", "options": ["2 行", "4 行", "6 行"], "a": 1 }
+      },
+      {
+        "t": "with：自动关门器",
+        "say": "with 的本事是「无论如何都自动关门」，道理等于 try/finally：try 里干活，finally 里关门，出不出错都执行。真实写法 with open(\"账本.txt\", \"a\", encoding=\"utf-8\") as f 请去本地终端跑；utf-8 是中文的密码本，防乱码。浏览器不支持 with 和 open，这里只演关门的道理。",
+        "code": "lines = [\"1日 收入 100\"]\ntry:\n    lines.append(\"2日 支出 30\")\n    print(\"正在写入…\")\nfinally:\n    print(\"自动关门：文件已关闭\")\nfor line in lines:\n    print(line)",
+        "out": "正在写入…\n自动关门：文件已关闭\n1日 收入 100\n2日 支出 30",
+        "watch": "finally 里的「自动关门」一定执行——这正是 with 替你做的事。真实文件记得 with open 加 utf-8，去本地终端跑。",
+        "ask": { "q": "「自动关门」这句在什么时候打印？", "options": ["写入之前", "写入之后，一定会执行", "不会打印"], "a": 1 }
+      }
+    ]
+  }
+}

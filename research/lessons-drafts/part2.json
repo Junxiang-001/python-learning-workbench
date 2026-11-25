@@ -1,0 +1,190 @@
+{
+  "ch07": {
+    "intro": "糖葫芦串能换能加，塑封的不能动。学会列表、元组、字符串三件套。",
+    "steps": [
+      {
+        "t": "列表是糖葫芦串",
+        "say": "列表就像一串糖葫芦：山楂按顺序排好，能加一颗、能换一颗、还能有重复的。用方括号 [] 把内容圈起来，逗号隔开。append 是往尾巴上再串一颗，insert 是往中间插一颗，下标赋值是直接换掉某一颗。下标从 0 开始数——第一颗是 0 号！",
+        "code": "fruits = [\"山楂\", \"草莓\", \"山楂\"]\nfruits.append(\"葡萄\")\nfruits.insert(1, \"橘子\")\nfruits[0] = \"苹果\"\nprint(fruits)\nprint(fruits[1])",
+        "out": "['苹果', '橘子', '草莓', '山楂', '葡萄']\n橘子",
+        "watch": "串上现在有 5 颗：苹果、橘子、草莓、山楂、葡萄。山楂能出现两次（列表允许重复），橘子是插到 1 号位的，fruits[1] 正好拿到它。",
+        "ask": { "q": "先猜一猜：fruits[1] 是哪一颗？", "options": ["山楂", "橘子", "苹果"], "a": 1 }
+      },
+      {
+        "t": "摘掉几颗糖葫芦",
+        "say": "删东西有三招：remove 按名字摘（摘掉第一个叫这名的），pop 按位置摘（默认摘最后一颗，还会把摘下来的递给你），del 也能按位置删。这里用 pop(1) 摘 1 号位，del 的写法放在注释里供你参考。",
+        "code": "fruits = [\"苹果\", \"橘子\", \"草莓\", \"山楂\"]\nfruits.remove(\"草莓\")\nlast = fruits.pop()\nmiddle = fruits.pop(0)\n# del fruits[0] 也能按位置删，这里用 pop 演示\nprint(fruits)\nprint(last, middle)",
+        "out": "['橘子']\n山楂 苹果",
+        "watch": "remove 摘走了草莓，pop() 摘走最后一颗山楂，pop(0) 摘走第一颗苹果，串上只剩橘子。pop 会把摘下的果子还给你，remove 不会。",
+        "ask": { "q": "pop() 不带数字时，摘的是哪一颗？", "options": ["第一颗", "最后一颗", "随机一颗"], "a": 1 }
+      },
+      {
+        "t": "切片：剪一段带走",
+        "say": "切片像用剪刀剪一段糖葫芦：nums[1:3] 剪下 1 号到 2 号（含头不含尾，3 号不剪）。nums[::-1] 是整串倒过来，nums[-1] 是倒数第一颗。财务对账时常用切片取「前几条」「后几条」看看。",
+        "code": "nums = [10, 20, 30, 40, 50]\nprint(nums[1:3])\nprint(nums[:2])\nprint(nums[3:])\nprint(nums[::-1])\nprint(nums[-1])",
+        "out": "[20, 30]\n[10, 20]\n[40, 50]\n[50, 40, 30, 20, 10]\n50",
+        "watch": "切片不改变原串，只是剪一份副本给你看。含头不含尾：[1:3] 拿到 1、2 号，没有 3 号。[::-1] 把整串倒序，对账倒着查很方便。",
+        "ask": { "q": "nums[::-1] 会输出什么？", "options": ["[10, 20, 30, 40, 50]", "[50, 40, 30, 20, 10]", "[50, 40, 30]"], "a": 1 }
+      },
+      {
+        "t": "元组：塑封糖葫芦",
+        "say": "元组用圆括号 ()，像塑封好的糖葫芦：能看、能数、能拿某一颗，但不能换、不能加、不能删。想硬换？电脑会报错 TypeError。适合存「不该改」的数据，比如一年 12 个月、固定的科目编码。",
+        "code": "t = (1, 2, 3)\nprint(t[0], len(t))\ntry:\n    t[0] = 9\nexcept TypeError:\n    print(\"塑封的，换不了\")\nprint(t)",
+        "out": "1 3\n塑封的，换不了\n(1, 2, 3)",
+        "watch": "t[0] 拿到 1，len 数出 3 颗。想改 t[0] 时电脑抛出 TypeError，被 except 接住，元组原封不动还是 (1, 2, 3)。",
+        "ask": { "q": "运行后最后一行打印什么？", "options": ["(9, 2, 3)", "(1, 2, 3)", "报错停住"], "a": 1 }
+      },
+      {
+        "t": "字符串的变身术",
+        "say": "字符串是一串文字糖葫芦，自带很多变身术：strip 去掉两头空格，replace 换字，split 按符号切成列表，join 把列表粘回字符串，isdigit 判断是不是纯数字。财务整理摘要、拆分名单天天用。",
+        "code": "memo = \"  报销-差旅费  \"\nprint(memo.strip())\nprint(\"差旅费\".replace(\"差旅\", \"办公\"))\nprint(\"张三,李四,王五\".split(\",\"))\nprint(\"|\".join([\"现金\", \"银行\", \"应收\"]))\nprint(\"123\".isdigit())",
+        "out": "报销-差旅费\n办公费\n['张三', '李四', '王五']\n现金|银行|应收\nTrue",
+        "watch": "strip 削掉两头空格；replace 把差旅换成办公；split 按逗号切成 3 个名字的列表；join 用竖线把列表粘成一串；isdigit 判断 123 全是数字，返回 True。",
+        "ask": { "q": "\"张三,李四,王五\".split(\",\") 得到什么？", "options": ["一个字符串", "三个名字的列表", "报错"], "a": 1 }
+      }
+    ]
+  },
+  "ch08": {
+    "intro": "集合负责去重和比对，字典负责按名字秒查。选对容器，事半功倍。",
+    "steps": [
+      {
+        "t": "集合：名单去重",
+        "say": "集合 set 像个不记重复的签到墙：同一个名字来几次，墙上只留一个。把列表丢进 set() 就自动去重。集合用花括号 {} 显示，里面只有一个个名字，没有键值对。财务合并多份名单时先去重再统计。",
+        "code": "names = [\"张三\", \"李四\", \"张三\", \"王五\", \"李四\"]\nunique = set(names)\nprint(unique)\nprint(len(names), len(unique))",
+        "out": "{'张三', '李四', '王五'}\n5 3",
+        "watch": "原来 5 个名字里有重复，set 一过只剩 3 个：张三、李四、王五。len 一对比就知道去掉了 2 个重复。",
+        "ask": { "q": "len(unique) 是多少？", "options": ["5", "3", "2"], "a": 1 }
+      },
+      {
+        "t": "集合运算：对账神器",
+        "say": "两份名单比对，集合三招搞定：& 交集（两边都有的），| 并集（合起来去重），- 差集（我有他没有的）。就像两串糖葫芦找共同的果子。财务对账、找漏报人员特别好用。",
+        "code": "a = set([\"张三\", \"李四\", \"王五\"])\nb = set([\"李四\", \"王五\", \"赵六\"])\nprint(a & b)\nprint(a | b)\nprint(a - b)",
+        "out": "{'李四', '王五'}\n{'张三', '李四', '王五', '赵六'}\n{'张三'}",
+        "watch": "& 找出两边都到的李四、王五；| 把四人合起来去重；- 找出只在 a 里的张三（b 没他）。对账时谁漏了一眼看出。",
+        "ask": { "q": "a - b 的结果是？", "options": ["{'张三'}", "{'赵六'}", "{'李四', '王五'}"], "a": 0 }
+      },
+      {
+        "t": "字典是新华字典",
+        "say": "字典 dict 像新华字典：键是部首，值是解释。查字不用从第一页翻（那是列表遍历），直接按部首翻到。写法是 {键: 值}。用 subjects[\"1001\"] 秒查科目名；get 更温柔，查不到给个默认值，不会报错。",
+        "code": "subjects = {\"1001\": \"库存现金\", \"1002\": \"银行存款\"}\nprint(subjects[\"1001\"])\nprint(subjects.get(\"9999\", \"查无此科目\"))\nprint(\"1002\" in subjects)",
+        "out": "库存现金\n查无此科目\nTrue",
+        "watch": "按编码 1001 直接翻到库存现金；9999 不存在，get 返回默认值查无此科目而不是报错；in 检查 1002 在不在，True。",
+        "ask": { "q": "subjects.get(\"9999\", \"查无此科目\") 返回什么？", "options": ["None", "查无此科目", "报错"], "a": 1 }
+      },
+      {
+        "t": "遍历字典：工资条",
+        "say": "想把字典里每一项都念一遍？用 items() 把键和值成对拿出来，for 一次拆两个变量。就像发工资条：一项一项念基本工资 8000、绩效 2000。values() 只拿值，sum 一加成合计。",
+        "code": "pay = {\"基本工资\": 8000, \"绩效\": 2000, \"社保\": -800}\nfor name, money in pay.items():\n    print(f\"{name}: {money}元\")\nprint(sum(pay.values()))",
+        "out": "基本工资: 8000元\n绩效: 2000元\n社保: -800元\n9200",
+        "watch": "items() 每次给一对（名字, 金额），for 拆成 name 和 money。三项加起来 8000+2000-800=9200，就是实发工资。",
+        "ask": { "q": "sum(pay.values()) 等于多少？", "options": ["10000", "9200", "8000"], "a": 1 }
+      },
+      {
+        "t": "容器怎么选",
+        "say": "选容器看需求：要顺序能重复用列表，要去重做比对用集合，要按名字秒查用字典，数据不许改用元组。下面用字典存科目余额，再用集合挑出余额为 0 的科目，最后用差集得到还有钱的科目，综合练一练。",
+        "code": "balance = {\"现金\": 100, \"银行\": 0, \"应收\": 500}\nzero = set()\nfor k, v in balance.items():\n    if v == 0:\n        zero.add(k)\nprint(zero)\nprint(set(balance.keys()) - zero)",
+        "out": "{'银行'}\n{'现金', '应收'}",
+        "watch": "字典管科目到余额的映射，集合管哪些科目余额为 0。两者配合：先挑出零余额科目银行，再用差集得到还有钱的现金、应收。这就是容器选型的力量。",
+        "ask": { "q": "set(balance.keys()) - zero 得到？", "options": ["{'银行'}", "{'现金', '应收'}", "{'现金', '银行', '应收'}"], "a": 1 }
+      }
+    ]
+  },
+  "ch09": {
+    "intro": "函数能一次返回多个值、收任意多参数，还能自己调用自己，像套娃。",
+    "steps": [
+      {
+        "t": "一次返回多个值",
+        "say": "函数不止能 return 一个东西。return money, tax, net 其实打包成一个元组递出来，外面用三个变量一次拆包接住。就像算工资：一次给出应发、个税、实发三个数，不用调用三遍。",
+        "code": "def calc(money):\n    tax = money * 0.1\n    return money, tax, money - tax\ngross, tax, net = calc(10000)\nprint(gross, tax, net)",
+        "out": "10000 1000.0 9000.0",
+        "watch": "calc 一次返回三个值，gross、tax、net 分别接住。注意 tax 是 1000.0（小数），因为乘了 0.1。拆包让接收变得整整齐齐。",
+        "ask": { "q": "net 的值是多少？", "options": ["9000.0", "10000", "1000.0"], "a": 0 }
+      },
+      {
+        "t": "拆包：把包裹拆开",
+        "say": "拆包就是一个包裹分给几个人：a, b = b, a 不用临时变量就交换了两颗糖。print(*nums) 里的星号把列表拆成一个个参数递进去，sep 决定它们之间用什么隔开。一颗星在调用处是拆开摊平。",
+        "code": "a, b = 1, 2\na, b = b, a\nprint(a, b)\nnums = [1, 2, 3]\nprint(*nums, sep=\"-\")\nx, y, z = (10, 20, 30)\nprint(x + y + z)",
+        "out": "2 1\n1-2-3\n60",
+        "watch": "a、b 互换成功（2 1）；*nums 把列表摊平成三个参数，sep=\"-\" 让它们用横杠相连；元组也能一次拆给三个变量，加起来 60。",
+        "ask": { "q": "print(*nums, sep=\"-\") 输出什么？", "options": ["[1, 2, 3]", "1-2-3", "1 2 3"], "a": 1 }
+      },
+      {
+        "t": "*args：一颗星排队",
+        "say": "定义函数时写 *nums，意思是来的参数都排进这个队。调用时给几个都行：add(1,2,3) 或 add(5,10)。nums 在函数里是个元组，for 一遍累加。就像收银台：来几件商品都能扫。",
+        "code": "def add(*nums):\n    total = 0\n    for n in nums:\n        total = total + n\n    return total\nprint(add(1, 2, 3))\nprint(add(5, 10))",
+        "out": "6\n15",
+        "watch": "第一次排队进来 1、2、3，累加得 6；第二次只有 5、10，得 15。*args 让函数不挑客人数量，来多少收多少。",
+        "ask": { "q": "add(5, 10) 返回多少？", "options": ["15", "510", "报错"], "a": 0 }
+      },
+      {
+        "t": "**kwargs：两颗星对号入座",
+        "say": "两颗星 **items 收的是带名字的参数，自动装进字典：姓名=\"张三\" 就变成 {\"姓名\": \"张三\"}。调用时像对号入座，每个值都有自己的座位名。函数里用 items() 遍历，就能逐项打印工资条。",
+        "code": "def payslip(**items):\n    for k, v in items.items():\n        print(f\"{k}={v}\")\npayslip(姓名=\"张三\", 实发=9200)",
+        "out": "姓名=张三\n实发=9200",
+        "watch": "姓名、实发两个带名参数被 **items 收进字典，items() 遍历逐行打印。一颗星收排队的，两颗星收对号入座的，别记混。",
+        "ask": { "q": "**items 在函数里是什么类型？", "options": ["列表", "元组", "字典"], "a": 2 }
+      },
+      {
+        "t": "lambda：匿名小函数",
+        "say": "lambda 是用完就扔的小函数，不用起名字。lambda x: x*2 表示给我 x，还你 x 的两倍。它常配合 sorted 的 key 用：sorted(words, key=lambda s: len(s)) 按长度排序，短的先排。",
+        "code": "f = lambda x: x * 2\nprint(f(5))\nwords = [\"ccc\", \"a\", \"bb\"]\nprint(sorted(words, key=lambda s: len(s)))",
+        "out": "10\n['a', 'bb', 'ccc']",
+        "watch": "f(5) 得 10；sorted 用 lambda 算每个词的长度当排序依据，a(1)、bb(2)、ccc(3) 从短到长排好。lambda 让临时的小规则写起来很轻。",
+        "ask": { "q": "sorted 按长度排后，第一个是？", "options": ["ccc", "a", "bb"], "a": 1 }
+      },
+      {
+        "t": "递归：俄罗斯套娃",
+        "say": "递归是函数自己调用自己，像俄罗斯套娃：大娃里套小娃，一直套到最小的实心娃为止。那个最小的实心娃就是出口条件（n==1 时直接 return 1），没有它套娃就无穷无尽，程序会崩。阶乘 5! = 5×4×3×2×1。",
+        "code": "def fact(n):\n    if n == 1:\n        return 1\n    return n * fact(n - 1)\nprint(fact(5))",
+        "out": "120",
+        "watch": "fact(5) 要 fact(4)，fact(4) 要 fact(3)，直到 fact(1) 碰到实心娃返回 1，再一层层乘回来：1×2×3×4×5=120。出口条件救了整个套娃。",
+        "ask": { "q": "fact(5) 的结果是？", "options": ["24", "120", "60"], "a": 1 }
+      }
+    ]
+  },
+  "ch11": {
+    "intro": "try试着做、except兜底、finally收尾。模块是借来的工具箱。",
+    "steps": [
+      {
+        "t": "try：试着做",
+        "say": "try 是试着做这件事，except 是万一出错了这么办。把可能出错的代码放 try 里，比如 int(\"abc\") 想把文字转数字会失败。出错时电脑抛出 ValueError，except 接住它，程序不会崩，还能继续往下跑。",
+        "code": "try:\n    money = int(\"abc\")\nexcept ValueError:\n    print(\"这不是数字，请重新输入\")\nprint(\"程序继续跑\")",
+        "out": "这不是数字，请重新输入\n程序继续跑",
+        "watch": "int(\"abc\") 失败抛出 ValueError，except 接住并提示。注意最后一行照常打印——异常被处理后，程序没有死，继续往下走。",
+        "ask": { "q": "运行后会打印几行？", "options": ["1 行", "2 行", "程序崩溃"], "a": 1 }
+      },
+      {
+        "t": "except 分类型接",
+        "say": "不同的错用不同的 except 接：除以 0 是 ZeroDivisionError，转数字失败是 ValueError。就像医院分科：骨折去骨科，发烧去内科。写多个 except，谁匹配谁接手，提示也能更准确。财务算占比时除数为 0 很常见。",
+        "code": "def ratio(a, b):\n    return a / b\ntry:\n    print(ratio(10, 0))\nexcept ZeroDivisionError:\n    print(\"除数不能是0\")\nexcept ValueError:\n    print(\"数字不对\")",
+        "out": "除数不能是0",
+        "watch": "ratio(10,0) 触发 ZeroDivisionError，第一个 except 接住，打印除数不能是0。ValueError 那个没匹配上，不会执行。分类型接，提示更贴心。",
+        "ask": { "q": "这次是哪个 except 接住了错误？", "options": ["ValueError", "ZeroDivisionError", "两个都接"], "a": 1 }
+      },
+      {
+        "t": "else 和 finally",
+        "say": "try 还有两个帮手：else 在没出错时才执行，finally 是不管怎样都收尾——出错也好、成功也好，它一定跑。就像做饭：try 炒菜，except 糊了补救，else 没糊就装盘，finally 不管成败都要关火洗锅。",
+        "code": "try:\n    n = int(\"8\")\nexcept ValueError:\n    print(\"转换失败\")\nelse:\n    print(f\"转换成功：{n}\")\nfinally:\n    print(\"不管怎样都收尾\")",
+        "out": "转换成功：8\n不管怎样都收尾",
+        "watch": "int(\"8\") 成功，所以 except 跳过、else 执行打印转换成功：8；finally 无论如何都跑，打印收尾。把 else 换成出错的情况，finally 依然会执行。",
+        "ask": { "q": "这次 else 会执行吗？", "options": ["会，因为没出错", "不会，因为出错了", "不确定"], "a": 0 }
+      },
+      {
+        "t": "异常会往上传",
+        "say": "函数里出的错，如果自己不接，会冒泡传给调用它的上层，直到有人接住为止。就像员工搞不定的事交给主管，主管搞不定交给经理。inner 里除以 0，outer 没接，最外层 try 接住了。",
+        "code": "def inner():\n    return 1 / 0\ndef outer():\n    return inner()\ntry:\n    outer()\nexcept ZeroDivisionError:\n    print(\"外层接住了里层的错\")",
+        "out": "外层接住了里层的错",
+        "watch": "错误从 inner 冒到 outer，再冒到最外层 try，被 except 接住。里层不用每个函数都写 try，让合适的上层统一处理就好。",
+        "ask": { "q": "错误最终在哪里被接住？", "options": ["inner 里", "outer 里", "最外层 try"], "a": 2 }
+      },
+      {
+        "t": "import math：借工具箱",
+        "say": "模块是别人写好的工具箱，import math 就是把数学工具箱借来。math.sqrt 开平方、math.pi 圆周率、math.ceil 向上取整、math.floor 向下取整。包则是装了一堆模块的大工具柜。不用自己造轮子，借来就用。",
+        "code": "import math\nprint(math.sqrt(16))\nprint(math.pi)\nprint(math.ceil(3.2))\nprint(math.floor(3.8))",
+        "out": "4.0\n3.141592653589793\n4\n3",
+        "watch": "sqrt(16)=4.0；pi 是圆周率；ceil(3.2) 向上取整得 4；floor(3.8) 向下取整得 3。财务里不足一分按一分算就能用 ceil。",
+        "ask": { "q": "math.ceil(3.2) 等于？", "options": ["3", "4", "3.2"], "a": 1 }
+      }
+    ]
+  }
+}

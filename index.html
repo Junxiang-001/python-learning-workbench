@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#f2efe8">
 <title>Python 学习工作台</title>
-<link rel="stylesheet" href="style.css?v=20261107a">
-<link rel="stylesheet" href="enhancements.css?v=20261107a">
+<link rel="stylesheet" href="style.css?v=20261125d">
+<link rel="stylesheet" href="enhancements.css?v=20261125d">
 <link rel="stylesheet" href="dashboard-refresh.css?v=20261107a">
 <link rel="stylesheet" href="theme.css?v=20261107a">
 </head>
@@ -58,7 +58,7 @@
     <button class="tab" data-view="review">复习<span class="tab-badge" data-review-badge hidden></span></button>
     <button class="tab" data-view="practice">练习场</button>
     <button class="tab" data-view="map">思维导图</button>
-    <button class="tab" data-view="notes">章节笔记</button>
+    <button class="tab" data-view="notes">章节学习</button>
     <button class="tab" data-view="path">学习路线</button>
     <button class="tab" data-view="cheats">速查表</button>
     <button class="tab" data-view="pomodoro">番茄钟</button>
@@ -352,8 +352,8 @@
     <p class="map-hint">点节点看讲解 · 点 <b>+/−</b> 圆点展开收起 · 拖拽空白处平移 · 滚轮缩放</p>
   </section>
 
-  <!-- ============ 章节笔记 ============ -->
-  <section id="view-notes" class="view" aria-label="章节笔记">
+  <!-- ============ 章节学习 ============ -->
+  <section id="view-notes" class="view" aria-label="章节学习">
     <div class="notes-layout">
       <aside class="chapter-list" aria-label="课程章节">
         <div class="chapter-list-head">
@@ -373,6 +373,9 @@
             <span>本章已学完</span>
           </label>
         </div>
+        <div id="chapterGuide" class="ch-guide" aria-label="本章学习步骤"></div>
+        <div id="chapterLesson" class="ch-lesson" aria-label="本章互动课堂"></div>
+        <div id="chapterVideos" class="ch-videos" aria-label="本章教学视频（选学）"></div>
         <div id="memoryPack" class="memory-pack"></div>
         <div class="note-toolbar" role="toolbar" aria-label="笔记格式工具">
           <button class="btn small" data-md="**" aria-label="加粗">B</button>
@@ -555,13 +558,16 @@
 <script src="data-mindmap.js?v=20261107a"></script>
 <script src="data-content.js?v=20261107a"></script>
 <script src="data-memory.js?v=20261107a"></script>
+<script src="data-videos.js?v=20261125a"></script>
+<script src="data-lessons.js?v=20261125a"></script>
 <script src="dashboard.js?v=20261107a"></script>
 <script src="enhancements.js?v=20261107a"></script>
 <script src="backup.js?v=20261107a"></script>
-<script src="app.js?v=20261107a"></script>
-<script src="pyexec.js?v=20261107a"></script>
+<script src="app.js?v=20261125d"></script>
+<script src="pyexec.js?v=20261125c"></script>
 <script src="exercises-bank.js?v=20261107a"></script>
-<script src="exercises.js?v=20261107a"></script>
+<script src="exercises.js?v=20261125c"></script>
+<script src="lesson.js?v=20261125a"></script>
 <script src="review.js?v=20261107a"></script>
 <script src="method.js?v=20261107a"></script>
 <script src="fun.js?v=20261107a"></script>

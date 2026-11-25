@@ -119,6 +119,46 @@ function mdRender(src) {
   return html.join("\n");
 }
 
+/* ================= 等级系统增强 ================= */
+/* LEVELS 必须在启动代码之前初始化：深链启动会在脚本求值期触发
+ * activateView → markToday → addXP → getCurrentLevel，const 晚声明会 TDZ 报错 */
+const LEVELS = [
+  { name: "编程萌新", xp: 0, emoji: "🥚" },
+  { name: "语法学徒", xp: 30, emoji: "🐣" },
+  { name: "逻辑新手", xp: 80, emoji: "🐥" },
+  { name: "数据学徒", xp: 150, emoji: "🦆" },
+  { name: "函数大师", xp: 250, emoji: "🦅" },
+  { name: "面向对象探索者", xp: 400, emoji: "🚀" },
+  { name: "Python 开发者", xp: 600, emoji: "⭐" },
+  { name: "代码艺术家", xp: 850, emoji: "🎨" },
+  { name: "全栈工程师", xp: 1200, emoji: "🔥" },
+  { name: "Python 大师", xp: 1600, emoji: "👑" }
+];
+
+/* 成就表同样前置：启动期 addXP → checkAchievements 会立即求值 check 函数 */
+const ACHIEVEMENTS = {
+  first_step: { id: "first_step", icon: "👣", title: "第一步", desc: "完成第一个学习章节", check: () => Object.keys(store.done).length > 0 },
+  first_note: { id: "first_note", icon: "📝", title: "初试笔端", desc: "写下第一篇笔记", check: () => Object.values(store.notes).some(n => n && n.trim().length > 0) },
+  streak_3: { id: "streak_3", icon: "🔥", title: "三天不缀", desc: "连续学习 3 天", check: () => calculateStreak() >= 3 },
+  five_done: { id: "five_done", icon: "📚", title: "小有积累", desc: "完成 5 个学习章节", check: () => Object.keys(store.done).length >= 5 },
+  xp_100: { id: "xp_100", icon: "⭐", title: "百点突破", desc: "获得 100 XP", check: () => (store.xp || 0) >= 100 },
+  pomo_10: { id: "pomo_10", icon: "⏱️", title: "专注战士", desc: "完成 10 个番茄钟", check: () => Object.values(store.pomo).reduce((sum, day) => sum + (day.count || 0), 0) >= 10 },
+  ten_exercises: {
+    id: "ten_exercises", icon: "💪", title: "勤加练习", desc: "通过 10 道编程练习",
+    check: () => {
+      try { return Object.values(JSON.parse(localStorage.getItem("pystudy.exercises.v2")) || {}).filter(p => p && p.passed).length >= 10; }
+      catch { return false; }
+    }
+  },
+  all_reviews: {
+    id: "all_reviews", icon: "🧠", title: "记忆大师", desc: "完成 30 次记忆卡复习",
+    check: () => {
+      try { return Object.keys((JSON.parse(localStorage.getItem("pystudy.review.v1")) || {}).states || {}).length >= 30; }
+      catch { return false; }
+    }
+  }
+};
+
 /* ================= 视图切换 ================= */
 function activateView(name, updateHash = true) {
   const btn = $(`.tab[data-view="${name}"]`);
@@ -137,7 +177,21 @@ function activateView(name, updateHash = true) {
 }
 $$(".tab").forEach(btn => btn.addEventListener("click", () => activateView(btn.dataset.view)));
 window.addEventListener("hashchange", () => {
-  const name = location.hash.slice(1);
+  const parts = location.hash.slice(1).split("/");
+  const name = parts[0];
+  if (name === "notes" && parts[1] && CHAPTERS.some(c => c.id === parts[1])) {
+    if (parts[1] !== curChapter) {
+      flushNote();
+      curChapter = parts[1];
+      loadChapter();
+    }
+    if (/^\d+$/.test(parts[2] || "")) {
+      store.lessonStep ??= {};
+      store.lessonStep[parts[1]] = Number(parts[2]);
+      save();
+      if (window.__wbRenderLesson) window.__wbRenderLesson(parts[1]);
+    }
+  }
   const btn = $(`.tab[data-view="${name}"]`);
   if (btn && !btn.classList.contains("active")) activateView(name, false);
 });
@@ -380,10 +434,14 @@ $("#chapterNav").addEventListener("click", (e) => {
 });
 function loadChapter() {
   const ch = CHAPTERS.find(c => c.id === curChapter);
+  store.lastChapter = curChapter;
   $("#noteTitle").textContent = `第${ch.num}章 · ${ch.title}`;
   $("#noteTopics").textContent = ch.topics;
   $("#chapterDone").checked = !!store.done[ch.id];
   renderMemoryPack(ch.id);
+  renderChapterGuide(ch);
+  if (window.__wbRenderLesson) window.__wbRenderLesson(ch.id);
+  renderChapterVideos(ch.id);
   const saved = store.notes[ch.id];
   $("#noteArea").value = saved !== undefined ? saved : ch.template;
   $("#noteArea").dataset.dirty = "";
@@ -419,6 +477,8 @@ function flushNote() {
   $("#saveStatus").textContent = `已自动保存 ${t}`;
   $("#saveStatus").classList.add("saved");
   renderChapterNav();
+  const chG = CHAPTERS.find(c => c.id === curChapter);
+  if (chG && $("#chapterGuide")) renderChapterGuide(chG);
 }
 window.addEventListener("beforeunload", flushNote);
 function updateWordCount() {
@@ -518,6 +578,170 @@ function renderMemoryPack(chId) {
     renderMemoryPack(chId);
   });
 }
+
+/* ================= 章节学习：互动课堂 + 视频选学 + 四步指南 =================
+ * 设计原则（五岁孩童）：打开一章只看见「下一步做什么」。
+ * 互动课堂（读→猜→运行→观察）→ 拆记忆包 → 做练习 → 记笔记，一步一个按钮，做完自动亮 ✓。
+ * 视频降为选学加餐；课堂数据：data-lessons.js（node tools/build-lessons.js 重建）。
+ * 视频源：data-videos.js（生成文件，node tools/build-videos.js 重建）。
+ */
+function fmtDur(sec) {
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m + ":" + String(s).padStart(2, "0");
+}
+function videoSrc(bvid, page) {
+  return "https://player.bilibili.com/player.html?bvid=" + bvid + "&page=" + page + "&autoplay=0&danmaku=0&high_quality=1";
+}
+function bilibiliUrl(bvid, page) {
+  return "https://www.bilibili.com/video/" + bvid + "/?p=" + page;
+}
+
+function renderChapterVideos(chId) {
+  const box = $("#chapterVideos");
+  if (!box) return;
+  const cv = (typeof CHAPTER_VIDEOS !== "undefined") ? CHAPTER_VIDEOS[chId] : null;
+  if (!cv || !cv.pages || !cv.pages.length) { box.innerHTML = ""; return; }
+  store.videoOpen ??= {};
+  store.videoPage ??= {};
+  store.videoExtra ??= {};
+  const open = !!store.videoOpen[chId];
+  const extra = store.videoExtra[chId] || null;
+  const curBvid = extra ? extra.bvid : VIDEO_COURSE.bvid;
+  const curPage = extra ? extra.page : (store.videoPage[chId] || cv.start);
+  const totalSec = cv.pages.reduce((s, p) => s + p.d, 0);
+  const coreCount = cv.pages.filter(p => !p.opt).length;
+
+  let html = `<div class="cv-head">
+    <div class="cv-title">📺 本章视频<span class="cv-meta">${coreCount} 节必修 · 约 ${Math.round(totalSec / 60)} 分钟 · ${esc(VIDEO_COURSE.title)}</span></div>
+    <div class="cv-actions">
+      <a class="btn small" href="${bilibiliUrl(curBvid, curPage)}" target="_blank" rel="noopener">去 B 站看高清 ↗</a>
+      <button class="btn small accent" id="cvToggle" type="button">${open ? "收起视频" : "▶ 开始看"}</button>
+    </div>
+  </div>`;
+
+  if (open) {
+    html += `<div class="cv-player"><iframe src="${videoSrc(curBvid, curPage)}" scrolling="no" frameborder="no" framespacing="0" allowfullscreen="true" title="本章教学视频"></iframe></div>`;
+    if (extra) {
+      html += `<div class="cv-extra-note">正在播放补充视频：${esc(extra.title || "")} · <button class="linklike" id="cvBackMain" type="button">回到主课程</button></div>`;
+    }
+    html += `<div class="cv-playlist">` + cv.pages.map(p => {
+      const active = !extra && p.p === curPage;
+      return `<button class="cv-item${active ? " active" : ""}${p.opt ? " opt" : ""}" data-page="${p.p}" type="button" title="${esc(p.t)}">
+        <span class="cv-p">P${p.p}</span><span class="cv-t">${esc(p.t)}</span><span class="cv-d">${p.opt ? "选学 · " : ""}${fmtDur(p.d)}</span>
+      </button>`;
+    }).join("") + `</div>`;
+    if (cv.extras && cv.extras.length) {
+      html += `<div class="cv-extras"><div class="cv-extras-title">补充视频 · 主课程没讲透的地方</div>` +
+        cv.extras.map((ex, i) => `<div class="cv-extra">
+          <div class="cv-extra-info"><b>${esc(ex.title)}</b><span>${esc(ex.why)} · ${fmtDur(ex.d)}</span></div>
+          <button class="btn small" data-extra="${i}" type="button">▶ 播放</button>
+        </div>`).join("") + `</div>`;
+    }
+  } else {
+    html += `<p class="cv-hint">视频是选学加餐：上面的互动课堂已经把代码一步步讲给你、跑给你看。想听真人再讲一遍，再展开视频。</p>`;
+  }
+  box.innerHTML = html;
+
+  $("#cvToggle")?.addEventListener("click", () => {
+    store.videoOpen[chId] = !open;
+    if (!open) markToday();
+    save();
+    renderChapterVideos(chId);
+    const ch = CHAPTERS.find(c => c.id === chId);
+    if (ch) renderChapterGuide(ch);
+  });
+  box.querySelectorAll(".cv-item").forEach(btn => btn.addEventListener("click", () => {
+    store.videoExtra[chId] = null;
+    store.videoPage[chId] = Number(btn.dataset.page);
+    save();
+    renderChapterVideos(chId);
+  }));
+  box.querySelectorAll("[data-extra]").forEach(btn => btn.addEventListener("click", () => {
+    const ex = cv.extras[Number(btn.dataset.extra)];
+    if (!ex) return;
+    store.videoExtra[chId] = { bvid: ex.bvid, page: ex.page, title: ex.title };
+    save();
+    renderChapterVideos(chId);
+  }));
+  $("#cvBackMain")?.addEventListener("click", () => {
+    store.videoExtra[chId] = null;
+    save();
+    renderChapterVideos(chId);
+  });
+}
+
+function renderChapterGuide(ch) {
+  const box = $("#chapterGuide");
+  if (!box || !ch) return;
+  const stats = window.__wbChapterStats ? window.__wbChapterStats(ch.id) : { total: 0, passed: 0, firstId: null };
+  const ls = window.__wbLessonStats ? window.__wbLessonStats(ch.id) : { total: 0, ran: 0, done: false };
+  const steps = [
+    { label: "互动课堂", done: ls.done, act: "lesson", sub: ls.total ? ls.ran + "/" + ls.total : "" },
+    { label: "拆记忆包", done: !!(store.mpSeen && store.mpSeen[ch.id]), act: "memory" },
+    { label: "做练习", done: stats.total > 0 && stats.passed > 0, act: "practice", sub: stats.total ? stats.passed + "/" + stats.total : "" },
+    { label: "记笔记", done: ((store.notes && store.notes[ch.id]) || "").trim().length > 0, act: "note" }
+  ];
+  const currentIdx = steps.findIndex(s => !s.done);
+  box.innerHTML = `<div class="cg-steps">` + steps.map((s, i) => {
+    const cls = s.done ? "done" : (i === currentIdx ? "current" : "");
+    return `<button class="cg-step ${cls}" data-act="${s.act}" type="button">
+      <span class="cg-num">${s.done ? "✓" : i + 1}</span><span class="cg-label">${s.label}${s.sub ? ` <i>${s.sub}</i>` : ""}</span>
+    </button>`;
+  }).join(`<span class="cg-arrow" aria-hidden="true">→</span>`) + `</div>` +
+  (currentIdx >= 0
+    ? `<p class="cg-next">下一步：${steps[currentIdx].label}</p>`
+    : (() => {
+        const nextCh = CHAPTERS[CHAPTERS.findIndex(c => c.id === ch.id) + 1];
+        return `<p class="cg-next all-done">🎉 本章四步都完成了！` +
+          (!store.done[ch.id] ? ` <button class="btn small accent" id="cgMarkDone" type="button">标记本章已学完</button>` : "") +
+          (nextCh ? ` <button class="btn small" id="cgNextCh" type="button">下一章：${esc(nextCh.title)} →</button>` : "") +
+          `</p>`;
+      })());
+
+  $("#cgMarkDone")?.addEventListener("click", () => {
+    store.done[ch.id] = true;
+    store.doneDates[ch.id] = todayStr();
+    save(); renderChapterNav(); markToday();
+    if (typeof addXP === "function") addXP(20, "完成一章学习");
+    renderChapterGuide(ch);
+  });
+  $("#cgNextCh")?.addEventListener("click", () => {
+    const nextCh = CHAPTERS[CHAPTERS.findIndex(c => c.id === ch.id) + 1];
+    if (!nextCh) return;
+    flushNote();
+    curChapter = nextCh.id;
+    loadChapter();
+    $(".note-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  box.querySelectorAll(".cg-step").forEach(btn => btn.addEventListener("click", () => {
+    const act = btn.dataset.act;
+    if (act === "lesson") {
+      $("#chapterLesson")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (act === "memory") {
+      store.mpOpen ??= {};
+      const firstOpen = !store.mpOpen[ch.id] && !store.mpSeen[ch.id];
+      store.mpOpen[ch.id] = true;
+      store.mpSeen[ch.id] = true;
+      markToday(); save();
+      if (firstOpen && typeof addXP === "function") addXP(5, "首次展开本章记忆包");
+      renderMemoryPack(ch.id);
+      renderChapterGuide(ch);
+      $("#memoryPack")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } else if (act === "practice") {
+      activateView("practice");
+      if (stats.firstId && window.__wbOpenExercise) window.__wbOpenExercise(stats.firstId);
+    } else if (act === "note") {
+      $("#noteArea")?.focus();
+    }
+  }));
+}
+
+/* 练习通关时刷新本章指南的「做练习」状态 */
+window.addEventListener("wb-progress", () => {
+  const ch = CHAPTERS.find(c => c.id === curChapter);
+  if (ch && $("#chapterGuide")) renderChapterGuide(ch);
+});
 
 /* ================= 学习路线 ================= */
 function renderPath() {
@@ -742,6 +966,18 @@ $("#importFile").addEventListener("change", (e) => {
 });
 
 /* ================= 启动 ================= */
+/* 续读（Algo Lab「Recent」模式）：记住上次学到的章节；支持 #notes/ch05 深链直达、#notes/ch05/2 直达课堂第 3 步 */
+const hashParts = location.hash.slice(1).split("/");
+const hashView = hashParts[0];
+if (hashView === "notes" && hashParts[1] && CHAPTERS.some(c => c.id === hashParts[1])) {
+  curChapter = hashParts[1];
+  if (/^\d+$/.test(hashParts[2] || "")) {
+    store.lessonStep ??= {};
+    store.lessonStep[curChapter] = Number(hashParts[2]);
+  }
+} else if (store.lastChapter && CHAPTERS.some(c => c.id === store.lastChapter)) {
+  curChapter = store.lastChapter;
+}
 renderChapterNav();
 loadChapter();
 renderPath();
@@ -751,7 +987,6 @@ renderLinks();
 renderPomoStats();
 renderStreak();
 pomoDisplay();
-const hashView = location.hash.slice(1);
 if (hashView && $(`#view-${hashView}`)) {
   $(`.tab[data-view="${hashView}"]`)?.click();
 } else {
@@ -789,20 +1024,7 @@ function initWelcome() {
   skipBtn.addEventListener("click", closeWelcome);
 }
 
-/* ================= 等级系统增强 ================= */
-const LEVELS = [
-  { name: "编程萌新", xp: 0, emoji: "🥚" },
-  { name: "语法学徒", xp: 30, emoji: "🐣" },
-  { name: "逻辑新手", xp: 80, emoji: "🐥" },
-  { name: "数据学徒", xp: 150, emoji: "🦆" },
-  { name: "函数大师", xp: 250, emoji: "🦅" },
-  { name: "面向对象探索者", xp: 400, emoji: "🚀" },
-  { name: "Python 开发者", xp: 600, emoji: "⭐" },
-  { name: "代码艺术家", xp: 850, emoji: "🎨" },
-  { name: "全栈工程师", xp: 1200, emoji: "🔥" },
-  { name: "Python 大师", xp: 1600, emoji: "👑" }
-];
-
+/* ================= 等级系统增强（LEVELS 已前置到视图切换之前） ================= */
 function getCurrentLevel(xp) {
   for (let i = LEVELS.length - 1; i >= 0; i--) {
     if (xp >= LEVELS[i].xp) return LEVELS[i];
@@ -969,30 +1191,7 @@ function launchConfetti() {
   animate();
 }
 
-/* ================= 成就检查系统 ================= */
-const ACHIEVEMENTS = {
-  first_step: { id: "first_step", icon: "👣", title: "第一步", desc: "完成第一个学习章节", check: () => Object.keys(store.done).length > 0 },
-  first_note: { id: "first_note", icon: "📝", title: "初试笔端", desc: "写下第一篇笔记", check: () => Object.values(store.notes).some(n => n && n.trim().length > 0) },
-  streak_3: { id: "streak_3", icon: "🔥", title: "三天不缀", desc: "连续学习 3 天", check: () => calculateStreak() >= 3 },
-  five_done: { id: "five_done", icon: "📚", title: "小有积累", desc: "完成 5 个学习章节", check: () => Object.keys(store.done).length >= 5 },
-  xp_100: { id: "xp_100", icon: "⭐", title: "百点突破", desc: "获得 100 XP", check: () => (store.xp || 0) >= 100 },
-  pomo_10: { id: "pomo_10", icon: "⏱️", title: "专注战士", desc: "完成 10 个番茄钟", check: () => Object.values(store.pomo).reduce((sum, day) => sum + (day.count || 0), 0) >= 10 },
-  ten_exercises: {
-    id: "ten_exercises", icon: "💪", title: "勤加练习", desc: "通过 10 道编程练习",
-    check: () => {
-      try { return Object.values(JSON.parse(localStorage.getItem("pystudy.exercises.v2")) || {}).filter(p => p && p.passed).length >= 10; }
-      catch { return false; }
-    }
-  },
-  all_reviews: {
-    id: "all_reviews", icon: "🧠", title: "记忆大师", desc: "完成 30 次记忆卡复习",
-    check: () => {
-      try { return Object.keys((JSON.parse(localStorage.getItem("pystudy.review.v1")) || {}).states || {}).length >= 30; }
-      catch { return false; }
-    }
-  }
-};
-
+/* ================= 成就检查系统（ACHIEVEMENTS 已前置到视图切换之前） ================= */
 function checkAchievements() {
   store.achievements ??= {};
   let changed = false;
@@ -1174,9 +1373,13 @@ function getPersonalizedSuggestion() {
   if (doneCount === 0) {
     return {
       icon: "▶",
-      title: "做第一道练习",
-      desc: "先用 5 分钟写出一行能运行的 Python",
-      action: () => document.querySelector('[data-view="practice"]')?.click()
+      title: "开始第 1 章",
+      desc: "看 5 分钟视频，写出你的第一行 Python",
+      action: () => {
+        curChapter = "ch01";
+        loadChapter();
+        document.querySelector('[data-view="notes"]')?.click();
+      }
     };
   }
   
