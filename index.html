@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#f2efe8">
 <title>Python 学习工作台</title>
-<link rel="stylesheet" href="style.css?v=20261125f">
-<link rel="stylesheet" href="enhancements.css?v=20261125f">
+<link rel="stylesheet" href="style.css?v=20261126a">
+<link rel="stylesheet" href="enhancements.css?v=20261126a">
 <link rel="stylesheet" href="dashboard-refresh.css?v=20261107a">
-<link rel="stylesheet" href="theme.css?v=20261125f">
+<link rel="stylesheet" href="theme.css?v=20261126a">
 </head>
 <body>
 <!-- 首次访问欢迎 -->
@@ -362,7 +362,7 @@
         </div>
         <ol id="chapterNav"></ol>
       </aside>
-      <div class="note-editor">
+      <div class="note-stage">
         <div class="note-head">
           <div>
             <h2 id="noteTitle">—</h2>
@@ -374,30 +374,36 @@
           </label>
         </div>
         <div id="chapterGuide" class="ch-guide" aria-label="本章学习步骤"></div>
-        <div id="chapterLesson" class="ch-lesson" aria-label="本章互动课堂"></div>
-        <div id="chapterVideos" class="ch-videos" aria-label="本章教学视频（选学）"></div>
-        <div id="memoryPack" class="memory-pack"></div>
-        <div class="note-toolbar" role="toolbar" aria-label="笔记格式工具">
-          <button class="btn small" data-md="**" aria-label="加粗">B</button>
-          <button class="btn small" data-md="`" aria-label="行内代码">code</button>
-          <button class="btn small" data-block="```python&#10;&#10;```" aria-label="插入代码块">{ }</button>
-          <button class="btn small" data-line="- " aria-label="列表">• 列表</button>
-          <button class="btn small" data-line="## " aria-label="小标题">H2</button>
-          <button class="btn small" data-line="> " aria-label="引用">引用</button>
-          <button class="btn small" data-block="&#10;| 列1 | 列2 |&#10;| --- | --- |&#10;|  |  |&#10;" aria-label="表格">表格</button>
-          <span class="toolbar-sep" aria-hidden="true"></span>
-          <button class="btn small" id="togglePreview">预览</button>
-          <button class="btn small" id="downloadNote">下载 .md</button>
-        </div>
-        <div class="note-body">
-          <textarea id="noteArea" spellcheck="false" aria-label="笔记编辑区，支持 Markdown 语法" placeholder="在这里记笔记，支持 Markdown 语法…&#10;&#10;建议格式：&#10;## 今天学了什么&#10;## 代码练习&#10;## 踩过的坑&#10;## 还没弄懂的问题"></textarea>
-          <div id="notePreview" class="note-preview" hidden></div>
-        </div>
-        <div class="note-foot">
-          <span id="saveStatus" class="save-status" aria-live="polite">自动保存已开启</span>
-          <span id="wordCount" class="word-count"></span>
+        <div class="stage-scroll">
+          <div id="chapterLesson" class="ch-lesson" aria-label="本章互动课堂"></div>
         </div>
       </div>
+      <aside class="note-side" aria-label="本章选学视频、记忆包与笔记">
+        <div id="chapterVideos" class="ch-videos" aria-label="本章教学视频（选学）"></div>
+        <div id="memoryPack" class="memory-pack"></div>
+        <div class="side-notes">
+          <div class="note-toolbar" role="toolbar" aria-label="笔记格式工具">
+            <button class="btn small" data-md="**" aria-label="加粗">B</button>
+            <button class="btn small" data-md="`" aria-label="行内代码">code</button>
+            <button class="btn small" data-block="```python&#10;&#10;```" aria-label="插入代码块">{ }</button>
+            <button class="btn small" data-line="- " aria-label="列表">• 列表</button>
+            <button class="btn small" data-line="## " aria-label="小标题">H2</button>
+            <button class="btn small" data-line="> " aria-label="引用">引用</button>
+            <button class="btn small" data-block="&#10;| 列1 | 列2 |&#10;| --- | --- |&#10;|  |  |&#10;" aria-label="表格">表格</button>
+            <span class="toolbar-sep" aria-hidden="true"></span>
+            <button class="btn small" id="togglePreview">预览</button>
+            <button class="btn small" id="downloadNote">下载 .md</button>
+          </div>
+          <div class="note-body">
+            <textarea id="noteArea" spellcheck="false" aria-label="笔记编辑区，支持 Markdown 语法" placeholder="在这里记笔记，支持 Markdown 语法…&#10;&#10;建议格式：&#10;## 今天学了什么&#10;## 代码练习&#10;## 踩过的坑&#10;## 还没弄懂的问题"></textarea>
+            <div id="notePreview" class="note-preview" hidden></div>
+          </div>
+          <div class="note-foot">
+            <span id="saveStatus" class="save-status" aria-live="polite">自动保存已开启</span>
+            <span id="wordCount" class="word-count"></span>
+          </div>
+        </div>
+      </aside>
     </div>
   </section>
 
@@ -563,7 +569,7 @@
 <script src="dashboard.js?v=20261107a"></script>
 <script src="enhancements.js?v=20261107a"></script>
 <script src="backup.js?v=20261107a"></script>
-<script src="app.js?v=20261125f"></script>
+<script src="app.js?v=20261126a"></script>
 <script src="pyexec.js?v=20261125c"></script>
 <script src="exercises-bank.js?v=20261107a"></script>
 <script src="exercises.js?v=20261125c"></script>

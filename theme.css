@@ -295,13 +295,12 @@ input::placeholder, textarea::placeholder { color: var(--ink-3); opacity: 1; }
 main#main { background: none; flex: 1; min-height: 0; }
 
 .view {
-  padding: 26px 22px 72px;
-  max-width: 1180px;
-  margin: 0 auto;
+  padding: 26px 28px 72px;
   width: 100%;
 }
-.view.narrow { max-width: 800px; }
-.view.wide { max-width: 1140px; }
+/* 全宽应用布局（2026-11-26）：容器不再 max-width+auto 居中，宽屏两侧不再留白。
+   阅读型视图（.narrow）的文字量度由子元素控制，见 style.css 的 .view.narrow > *。 */
+#view-notes.view { padding: 0; }
 .view.center { text-align: center; }
 
 .view-title { font-size: 26px; font-weight: 650; letter-spacing: -.028em; margin-bottom: 6px; }
@@ -667,7 +666,7 @@ main#main { background: none; flex: 1; min-height: 0; }
 }
 
 /* 笔记区 */
-.note-editor, .chapter-list { background: var(--panel); border-radius: var(--radius); }
+.note-side, .chapter-list { background: var(--panel); }
 .note-toolbar { border-radius: 8px; }
 #noteArea { border-radius: 10px; }
 .note-preview { border-radius: 10px; }

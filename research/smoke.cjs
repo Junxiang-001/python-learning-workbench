@@ -147,7 +147,7 @@ function ok(cond, label) {
   console.log('== 布局回归：视频展开不压扁笔记区 ==');
   // jsdom 不做真实布局，这里守住修复的源码契约 + DOM 可用性；真实滚动需浏览器目检。
   const styleSrc = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
-  ok(/\.note-editor\s*{[^}]*overflow-y:\s*auto/.test(styleSrc), 'note-editor 可滚动（overflow-y: auto）');
+  ok(/\.note-side\s*{[^}]*overflow-y:\s*auto/.test(styleSrc), '笔记/视频右侧面板可滚动（overflow-y: auto）');
   ok(/\.note-body\s*{[^}]*min-height:\s*300px/.test(styleSrc), 'note-body 有最小高度，不会被 flex 压到 0');
   d.querySelector('#cvToggle').click(); // 展开视频
   await sleep(50);
@@ -160,6 +160,20 @@ function ok(cond, label) {
   ok(savedNote.notes && savedNote.notes.ch01 === '测试笔记', '视频展开时笔记仍可输入并保存');
   d.querySelector('#cvToggle').click();
   await sleep(30);
+
+  console.log('== 布局回归：全宽应用布局（Algo Lab 三栏结构） ==');
+  // 2026-11-26 视觉改造契约：视图不再 1180px 居中；章节学习 = 左章节树 / 中央舞台 / 右侧面板
+  const themeSrc2 = fs.readFileSync(path.join(ROOT, 'theme.css'), 'utf8');
+  ok(!/\.view\s*{[^}]*max-width:\s*1180px/.test(themeSrc2), '视图容器不再 1180px 居中');
+  ok(!/\.view\s*{[^}]*margin:\s*0\s+auto/.test(themeSrc2), '视图容器不再 margin:0 auto 居中');
+  ok(d.querySelector('#view-notes .note-stage') !== null, '章节学习含中央舞台 .note-stage');
+  ok(d.querySelector('#view-notes .note-side') !== null, '章节学习含右侧面板 .note-side');
+  ok(d.querySelector('.note-stage #chapterLesson') !== null, '互动课堂挂在中央舞台');
+  ok(d.querySelector('.note-side #chapterVideos') !== null, '视频区挂在右侧面板');
+  ok(d.querySelector('.note-side #memoryPack') !== null, '记忆包挂在右侧面板');
+  ok(d.querySelector('.note-side #noteArea') !== null, '笔记区挂在右侧面板');
+  const styleSrc2 = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
+  ok(/\.note-stage\s*{/.test(styleSrc2) && /\.note-side\s*{/.test(styleSrc2), '三栏布局规则存在（style.css）');
 
   // 切到第14章（装饰器 P155-161 在主课程内）
   d.querySelector('#chapterNav [data-ch="ch14"]').click();

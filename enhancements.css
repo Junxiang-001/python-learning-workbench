@@ -535,8 +535,16 @@ body.dark-mode .quick-tip-arrow { border-bottom-color: var(--panel); }
 
 /* ============ 互动课堂（Algo Lab 式逐步交互：读→猜→运行→观察） ============
    五岁孩童原则：一步只讲一件事，代码会一步步亮给你看。 */
+/* 中央舞台铺 Algo Lab 式网格地面（与思维导图同一视觉语汇） */
+.stage-scroll {
+  background:
+    radial-gradient(circle, rgba(99,102,241,.055) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--paper);
+}
+/* 课堂卡片在舞台内限宽居中：舞台全宽，但代码阅读保持舒适行宽 */
+#chapterLesson { width: 100%; max-width: 920px; margin: 0 auto; }
 .ch-lesson {
-  margin: 0 0 14px; border: 1px solid var(--line-2); border-radius: 12px;
+  border: 1px solid var(--line-2); border-radius: 12px;
   background: var(--panel); padding: 14px 16px;
 }
 .cl-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }

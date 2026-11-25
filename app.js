@@ -711,7 +711,7 @@ function renderChapterGuide(ch) {
     flushNote();
     curChapter = nextCh.id;
     loadChapter();
-    $(".note-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    $(".note-stage")?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
   box.querySelectorAll(".cg-step").forEach(btn => btn.addEventListener("click", () => {
