@@ -57,4 +57,50 @@ test('死循环保护下轨迹有上限', () => {
   assert.ok(r.trace.length <= 4000);
 });
 
+/* ---- 行范围：回放靠 line..end 决定「亮哪几行」 ---- */
+
+test('多行语句整段算一步：从起始行亮到末行', () => {
+  const code = 'rows = [\n    {"姓名": "小明"},\n    {"姓名": "小红"},\n]\nprint("共", len(rows), "行")\n';
+  const r = PyExec.run(code, { trace: true });
+  assert.ok(r.ok);
+  assert.deepEqual(r.trace.map(e => [e.line, e.end]), [[1, 4], [5, 5]]);
+});
+
+test('块语句先记语句头（亮到冒号那一行），身体轮到执行时再逐条记', () => {
+  const code = 'total = 0\nfor i in range(2):\n    total = total + i\nprint(total)\n';
+  const r = PyExec.run(code, { trace: true });
+  assert.ok(r.ok);
+  assert.deepEqual(r.trace.map(e => [e.line, e.end]), [[1, 1], [2, 2], [3, 3], [3, 3], [4, 4]]);
+  assert.equal(r.trace[1].out, 0); // 语句头记在身体之前，这时还没有输出
+});
+
+test('轨迹的行范围永远落在代码行数之内', () => {
+  const samples = [
+    'for x in (\n    1,\n    2\n):\n    print(x)\n',                                   // 多行 for 头
+    'x = 2\nif x == 1:\n    print("一")\nelif x == 2:\n    print("二")\nelse:\n    print("其他")\n', // elif / else
+    'def add(a, b):\n    return a + b\n\nprint(add(\n    1,\n    2\n))\n',               // def + 多行调用
+    'try:\n    print(1 / 0)\nexcept ZeroDivisionError as e:\n    print("抓到", e)\nfinally:\n    print("收尾")\n',
+    'while True:\n    break\n',                                                       // 块里只有一条
+  ];
+  for (const code of samples) {
+    const r = PyExec.run(code, { trace: true });
+    assert.ok(r.ok, code);
+    const total = code.replace(/\n$/, '').split('\n').length;
+    assert.ok(r.trace.length > 0, '无轨迹');
+    for (const e of r.trace) {
+      assert.ok(Number.isInteger(e.line) && e.line >= 1 && e.end >= e.line && e.end <= total,
+        `${JSON.stringify(e)} 超出了 ${total} 行的代码`);
+    }
+  }
+});
+
+test('块语句自己出错时，行号是语句头那一行（和 Python 一致）', () => {
+  const a = PyExec.run('print("开始")\nfor x in 5:\n    print(x)\n', { trace: true });
+  assert.ok(!a.ok);
+  assert.equal(a.error.line, 2);
+  const b = PyExec.run('n = 0\nwhile n < 3:\n    n = n * 0\n', { trace: true });
+  assert.ok(!b.ok);
+  assert.equal(b.error.line, 2);
+});
+
 console.log('trace 测试由 node --test 执行');

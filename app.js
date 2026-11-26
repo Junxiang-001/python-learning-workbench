@@ -71,6 +71,28 @@ function esc(s) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+/* 执行回放（课堂 lesson.js 与练习场 exercises.js 共用）。
+ * PyExec.run(code, {trace:true}).trace 的每一项 {line, end, out} 是「一条语句的一次执行」：
+ * 回放时把第 line..end 行一起点亮——多行语句（括号里换行的列表/调用）整段亮，
+ * if/for/while/try 只亮到「:」那一行，身体轮到执行时再亮。 */
+function replayStepLabel(n) {
+  const stride = n > 400 ? Math.ceil(n / 400) : 1;   // 步数太多时抽样，和回放里的算法保持一致
+  return stride > 1
+    ? `代码真实跑了 ${n} 步，每 ${stride} 步亮 1 次给你看`
+    : `代码真实跑了 ${n} 步，按先后顺序亮给你看`;
+}
+function replayHighlight(spans, e) {
+  const lit = [];
+  for (let k = e.line; k <= (e.end || e.line); k++) {
+    const sp = spans[k - 1];
+    if (sp) { sp.classList.add("hl"); lit.push(sp); }
+  }
+  return lit;
+}
+function replayClear(root) {
+  root.querySelectorAll(".rl.hl").forEach(sp => sp.classList.remove("hl"));
+}
+
 /* 极简 Markdown 渲染（标题/粗体/代码/列表/引用/表格/链接/分隔线） */
 function mdRender(src) {
   const lines = src.split("\n");

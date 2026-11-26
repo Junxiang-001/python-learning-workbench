@@ -2,7 +2,8 @@
  * 每章 3–6 步：读讲解 → 看代码 → 先猜一猜 → 运行看看（逐行高亮+输出同步揭示）→ 观察点 → 下一步。
  * 复习不依赖视频：跑过的步骤再次打开直接呈现代码+完整输出+观察点。
  * 数据：data-lessons.js（生成文件，node tools/build-lessons.js 重建，node tools/check-lessons.cjs 校验）。
- * 依赖 app.js 的 $ / esc / store / save / addXP / markToday / toast / activateView 与 pyexec.js。
+ * 依赖 app.js 的 $ / esc / store / save / addXP / markToday / toast / activateView
+ *   与回放三件套 replayStepLabel / replayHighlight / replayClear，以及 pyexec.js。
  */
 (() => {
   "use strict";
@@ -88,7 +89,7 @@
       result.innerHTML = `
         <div class="replay-bar">
           <button class="btn small" id="clReplayBtn" type="button">${animate ? "⏩ 跳过动画" : "↺ 回放执行"}</button>
-          <span class="replay-sub">${tr.trace ? tr.trace.length : 0} 步真实执行轨迹</span>
+          <span class="replay-sub" title="真实执行轨迹：解释器真的执行到的每一条语句，按先后顺序高亮">${esc(replayStepLabel(tr.trace ? tr.trace.length : 0))}</span>
         </div>
         <div class="replay">
           <div class="replay-code">` + lines.map(l => `<span class="rl">${esc(l) || " "}</span>`).join("") + `</div>
@@ -102,7 +103,7 @@
       const fullOut = String(tr.raw || "").replace(/\n$/, "");
       const finish = () => {
         stopReplay();
-        result.querySelector(".rl.hl")?.classList.remove("hl");
+        replayClear(result);
         outEl.textContent = fullOut;
         watchEl.hidden = false;
         rbtn.textContent = "↺ 回放执行";
@@ -111,19 +112,18 @@
         stopReplay();
         const ev = tr.trace || [];
         if (!ev.length) { finish(); return; }
-        result.querySelector(".rl.hl")?.classList.remove("hl");
+        replayClear(result);
         outEl.textContent = "";
         watchEl.hidden = true;
         const stride = ev.length > 400 ? Math.ceil(ev.length / 400) : 1;
         const ms = Math.max(40, Math.min(160, Math.round(6000 / Math.ceil(ev.length / stride))));
-        let i = 0, prev = null;
+        let i = 0, lit = [];
         rbtn.textContent = "⏩ 跳过动画";
         replayTimer = setInterval(() => {
           if (i >= ev.length) { finish(); return; }
           const e = ev[i];
-          if (prev) prev.classList.remove("hl");
-          const sp = spans[e.line - 1];
-          if (sp) { sp.classList.add("hl"); prev = sp; }
+          lit.forEach(sp => sp.classList.remove("hl"));
+          lit = replayHighlight(spans, e);
           outEl.textContent = String(tr.raw || "").slice(0, e.out).replace(/\n$/, "");
           i += stride;
         }, ms);

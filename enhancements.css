@@ -523,8 +523,10 @@ body.dark-mode .quick-tip-arrow { border-bottom-color: var(--panel); }
 }
 
 /* ---------- 执行回放（三重同步反馈：代码高亮 + 输出 + 动画） ---------- */
+/* .replay-sub 是一句给初学者看的说明（「代码真实跑了 N 步，按先后顺序亮给你看」）：
+   用 --ink-3（此前写的 --muted 全项目都没定义，颜色会退回成正文色）；字号与按钮、回放代码一致。 */
 .replay-bar { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
-.replay-sub { font-size: 12px; color: var(--muted); }
+.replay-sub { font-size: 12.5px; line-height: 1.6; color: var(--ink-3); }
 .replay { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
 .replay-code { background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 10px 0; max-height: 280px; overflow: auto; font: 12.5px/1.75 var(--mono, ui-monospace, monospace); counter-reset: rl; }
 .replay-code .rl { display: block; padding: 0 12px 0 46px; position: relative; white-space: pre; }

@@ -622,7 +622,15 @@
       const got = this.peek();
       raise("SyntaxError", msg || `第 ${got ? got.line : this.line} 行少了东西：这里应该是 ${v || t}，实际是「${got ? got.v : "文件末尾"}」`, got ? got.line : this.line);
     }
-    node(type, props) { return Object.assign({ type, line: this.line }, props); }
+    /* 默认的 line 是「最后一个 token 所在行」：表达式用它报错正合适；
+     * 语句要在 parseStatement / 各块语句解析里改成起始行，并补上 end（见那两处的说明）。 */
+    node(type, props, line) { return Object.assign({ type, line: line === undefined ? this.line : line }, props); }
+    /* 块语句（if/for/def…）的末行 = 语句头末行与各分支身体末行的最大值 */
+    blockEnd(headEnd, ...bodies) {
+      let end = headEnd;
+      for (const b of bodies) for (const s of b) end = Math.max(end, s.end);
+      return end;
+    }
 
     parseModule() {
       const body = [];
@@ -654,9 +662,22 @@
       return [this.parseStatement()];
     }
 
+    /* 语句节点统一带两份行号，执行轨迹靠它们决定「亮哪几行」：
+     *  - line：语句起始行（和 Python 自己报的行号一致；报错、轨迹都用它）
+     *  - end ：语句末行。括号里换行的列表/字典/调用会跨多行，回放时整段一起亮。
+     * 块语句（if/for/while/def/try…）另带 headEnd：「:」所在行，回放只亮到这儿，身体轮到时再亮。 */
     parseStatement() {
+      const first = this.peek();
+      if (!first) raise("SyntaxError", "代码在末尾断了，最后一行可能没写完", this.line);
+      const start = first.line;
+      const stmt = this.parseStatementInner();
+      if (stmt.end === undefined) stmt.end = stmt.line;   // 简单语句：默认 line 就是末行
+      stmt.line = start;
+      return stmt;
+    }
+
+    parseStatementInner() {
       const t = this.peek();
-      if (!t) raise("SyntaxError", "代码在末尾断了，最后一行可能没写完", this.line);
       this.uses.total++;
       if (t.t === "KW") {
         switch (t.v) {
@@ -748,8 +769,10 @@
     }
 
     parseIf() {
+      const start = this.peek().line;
       this.next();
       const test = this.parseExpr();
+      const headEnd = this.line;
       const body = this.parseBlock();
       let orelse = [];
       if (this.at("KW", "elif")) {
@@ -759,26 +782,30 @@
         orelse = this.parseBlock();
       }
       this.uses.if++;
-      return this.node("If", { test, body, orelse });
+      return this.node("If", { test, body, orelse, headEnd, end: this.blockEnd(headEnd, body, orelse) }, start);
     }
     parseWhile() {
+      const start = this.peek().line;
       this.next();
       const test = this.parseExpr();
+      const headEnd = this.line;
       const body = this.parseBlock();
       let orelse = [];
       if (this.at("KW", "else")) { this.next(); orelse = this.parseBlock(); }
-      return this.node("While", { test, body, orelse });
+      return this.node("While", { test, body, orelse, headEnd, end: this.blockEnd(headEnd, body, orelse) }, start);
     }
     parseFor() {
+      const start = this.peek().line;
       this.next();
       const target = this.parseTargetList();
       if (!this.at("KW", "in")) raise("SyntaxError", "for 循环要写成 for 变量 in 可遍历对象:", this.line);
       this.next();
       const iter = this.parseExpr();
+      const headEnd = this.line;
       const body = this.parseBlock();
       let orelse = [];
       if (this.at("KW", "else")) { this.next(); orelse = this.parseBlock(); }
-      return this.node("For", { target, iter, body, orelse });
+      return this.node("For", { target, iter, body, orelse, headEnd, end: this.blockEnd(headEnd, body, orelse) }, start);
     }
     parseTargetList() {
       const items = [this.parseTarget()];
@@ -819,14 +846,17 @@
     }
 
     parseFuncDef() {
+      const start = this.peek().line;
       this.next();
       const name = this.expect("NAME").v;
       const params = this.parseParams();
       if (this.at("OP", "->")) { this.next(); this.parseExpr(); }
+      const headEnd = this.line;
       const body = this.parseBlock();
-      return this.node("FuncDef", { name, params, body });
+      return this.node("FuncDef", { name, params, body, headEnd, end: this.blockEnd(headEnd, body) }, start);
     }
     parseClassDef() {
+      const start = this.peek().line;
       this.next();
       const name = this.expect("NAME").v;
       let base = null;
@@ -834,11 +864,14 @@
         if (!this.at("OP", ")")) base = this.parseExpr();
         this.expect("OP", ")");
       }
+      const headEnd = this.line;
       const body = this.parseBlock();
-      return this.node("ClassDef", { name, base, body, className: name });
+      return this.node("ClassDef", { name, base, body, className: name, headEnd, end: this.blockEnd(headEnd, body) }, start);
     }
     parseTry() {
+      const start = this.peek().line;
       this.next();
+      const headEnd = this.line;
       const body = this.parseBlock();
       const handlers = [];
       let orelse = [], finalbody = [];
@@ -856,7 +889,8 @@
       if (!handlers.length && !finalbody.length) {
         raise("SyntaxError", "try 后面必须跟 except 或 finally", this.line);
       }
-      return this.node("Try", { body, handlers, orelse, finalbody });
+      return this.node("Try", { body, handlers, orelse, finalbody, headEnd,
+        end: this.blockEnd(headEnd, body, ...handlers.map(h => h.body), orelse, finalbody) }, start);
     }
     parseImport() {
       this.next();
@@ -1756,9 +1790,16 @@
      语句执行
      ============================================================ */
   /* 执行轨迹（Algo Lab「三重同步反馈」的数据基础）：
-   * run(code, {trace:true}) 时，每条语句执行成功后记录 {line, out}，
-   * out 是截至该语句产出的原始输出字符数。UI 据此逐行高亮代码并同步揭示输出。 */
+   * run(code, {trace:true}) 时按真实执行顺序记录 {line, end, out}，一项 = 一条语句的一次执行。
+   * line..end 是回放时该亮的行范围：多行语句整段亮，if/for/while/try 只亮到「:」那一行。
+   * out 是截至这条语句产出的原始输出字符数。UI 据此高亮代码并同步揭示输出。 */
   let TRACE = null;
+  const BLOCK_HEAD = new Set(["If", "While", "For", "Try"]);
+
+  function tracePush(node) {
+    if (!TRACE || TRACE.events.length >= 4000) return;
+    TRACE.events.push({ line: node.line, end: Math.max(node.line, node.headEnd || node.end || node.line), out: TRACE.mark() });
+  }
 
   function execBlock(stmts, scope) {
     for (const s of stmts) {
@@ -1768,9 +1809,13 @@
   }
 
   function execStmt(node, scope) {
+    /* 块语句先记「头」再跑身体：回放时先亮 if/for/while/try 这一行，身体轮到执行时再逐条亮。
+     * 其余语句执行成功后才记，所以出错的那一条不会进轨迹。 */
+    const head = TRACE && BLOCK_HEAD.has(node.type);
+    if (head) tracePush(node);
     try {
       execStmtInner(node, scope);
-      if (TRACE && TRACE.events.length < 4000) TRACE.events.push({ line: node.line, out: TRACE.mark() });
+      if (!head) tracePush(node);
     } catch (e) {
       if (e instanceof PyError && !e.line) e.line = node.line;
       throw e;

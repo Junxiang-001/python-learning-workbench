@@ -898,7 +898,7 @@
       if (!tr || !tr.trace || !tr.trace.length) return;
       const bar = document.createElement("div");
       bar.className = "replay-bar";
-      bar.innerHTML = `<button class="btn small" type="button">▶ 回放执行</button><span class="replay-sub">${tr.trace.length} 步真实执行轨迹 · 代码高亮与输出同步</span>`;
+      bar.innerHTML = `<button class="btn small" type="button">▶ 回放执行</button><span class="replay-sub" title="真实执行轨迹：解释器真的执行到的每一条语句，按先后顺序高亮">${esc(replayStepLabel(tr.trace.length))}</span>`;
       result.appendChild(bar);
       const btn = bar.querySelector("button");
       let timer = null, box = null;
@@ -906,7 +906,7 @@
       const finish = () => {
         stop();
         if (box) {
-          box.querySelector(".rl.hl")?.classList.remove("hl");
+          replayClear(box);
           box.querySelector(".replay-out").textContent = tr.raw.replace(/\n$/, "");
         }
         btn.textContent = "↺ 再回放一次";
@@ -921,14 +921,14 @@
         const ev = tr.trace, N = ev.length;
         const stride = N > 400 ? Math.ceil(N / 400) : 1;
         const ms = Math.max(40, Math.min(140, Math.round(6000 / Math.ceil(N / stride))));
-        let i = 0, prev = null;
+        let i = 0, lit = [];
         btn.textContent = "⏩ 跳过动画";
         timer = setInterval(() => {
           if (i >= N) { finish(); return; }
           const e = ev[i];
-          if (prev) prev.classList.remove("hl");
-          const sp = spans[e.line - 1];
-          if (sp) { sp.classList.add("hl"); sp.scrollIntoView({ block: "nearest" }); prev = sp; }
+          lit.forEach(sp => sp.classList.remove("hl"));
+          lit = replayHighlight(spans, e);
+          lit[0]?.scrollIntoView({ block: "nearest" });
           outEl.textContent = tr.raw.slice(0, e.out).replace(/\n$/, "");
           i += stride;
         }, ms);
