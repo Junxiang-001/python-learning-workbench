@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="theme.css?v=20261126b">
 <link rel="stylesheet" href="content-flags.css?v=20261210a">
 <link rel="stylesheet" href="code-review.css?v=20261210a">
+<link rel="stylesheet" href="project.css?v=20261210a">
 </head>
 <body>
 <!-- 首次访问欢迎 -->
@@ -69,6 +70,7 @@
   <!-- 「更多」下拉。挂在顶栏而不是 .tabs 里：.tabs 是横向滚动容器，会把绝对定位的菜单裁掉。 -->
   <div class="tab-more-menu" id="tabMoreMenu" role="group" aria-label="更多功能" hidden>
     <button class="tab" data-view="map" data-label="思维导图" type="button"><span class="tm-icon" aria-hidden="true">🗺️</span>思维导图</button>
+    <button class="tab" data-view="project" data-label="实战项目" type="button"><span class="tm-icon" aria-hidden="true">🚀</span>实战项目</button>
     <button class="tab" data-view="path" data-label="学习路线" type="button"><span class="tm-icon" aria-hidden="true">🧭</span>学习路线</button>
     <button class="tab" data-view="cheats" data-label="速查表" type="button"><span class="tm-icon" aria-hidden="true">📋</span>速查表</button>
     <button class="tab" data-view="pomodoro" data-label="番茄钟" type="button"><span class="tm-icon" aria-hidden="true">🍅</span>番茄钟</button>
@@ -433,6 +435,11 @@
     </div>
   </section>
 
+  <!-- ============ 实战项目 ============ -->
+  <section id="view-project" class="view wide" aria-label="实战项目">
+    <div id="projectApp"></div>
+  </section>
+
   <!-- ============ 学习路线 ============ -->
   <section id="view-path" class="view narrow" aria-label="学习路线">
     <h2 class="view-title">从今天跑通，到做出自己的小工具</h2>
@@ -636,6 +643,8 @@
 <script src="exercises-bank.js?v=20261107a"></script>
 <script src="exercises.js?v=20261210a"></script>
 <script src="data-review.js?v=20261210a"></script>
+<script src="data-project.js?v=20261210a"></script>
+<script src="project.js?v=20261210a"></script>
 <script src="sandbox.js?v=20261210a"></script>
 <script src="lesson.js?v=20261126d"></script>
 <script src="review.js?v=20261210a"></script>
