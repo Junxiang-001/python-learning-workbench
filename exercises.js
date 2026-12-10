@@ -984,13 +984,27 @@
       st.inWrongBook = true;
       persist();
       renderList();
+      /* 通知复习页：有新错题要排进今天的复习队列 */
+      window.dispatchEvent(new CustomEvent("wb-wrongbook-changed"));
     }
     function clearWrong(st) {
       if (st.inWrongBook) {
         st.inWrongBook = false;
         persist();
+        window.dispatchEvent(new CustomEvent("wb-wrongbook-changed"));
       }
     }
+    /* 复习页把某道错题评「熟了」之后会清掉 inWrongBook 并派这个事件，
+     * 这里重新读一遍进度，把列表和计数刷新到最新。 */
+    window.addEventListener("wb-wrongbook-changed", () => {
+      try { progress = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { /* 读不到就不动 */ }
+      renderList();
+      renderProgress();
+      const wc = tools.querySelector("#wrongBookCount");
+      if (wc) wc.textContent = String(wrongBookCount());
+      const wb = tools.querySelector("#wrongBookBtn");
+      if (wb) wb.classList.toggle("has-items", wrongBookCount() > 0);
+    });
 
     /* 结果面板跑完后滚进视口。
      * 只在「结果头部根本看不见」时才动：结果面板紧贴在运行按钮下面，
@@ -1190,14 +1204,52 @@
       hintIndex = Math.min(hintIndex + 1, hints.length - 1);
     });
 
+    /* ---------- 代码评审 ----------
+     * 自动判分只能判「对不对」，判不了「好不好」。做完题/看答案之后，
+     * 把这道题的几种写法摆出来对比，学员学的是取舍。
+     * 数据来自 data-review.js（CODE_REVIEWS），每条写法都用真实解释器跑过。 */
+    const REVIEWS_BY_ID = {};
+    if (typeof CODE_REVIEWS !== "undefined" && Array.isArray(CODE_REVIEWS)) {
+      for (const r of CODE_REVIEWS) REVIEWS_BY_ID[r.id] = r;
+    }
+
+    function renderReview(rev) {
+      const alts = rev.alts.map((a, i) => `
+        <div class="cr-alt${a.tag === "别这么写" ? " is-bad" : ""}">
+          <div class="cr-alt-head">
+            <span class="cr-alt-num">${i + 1}</span>
+            <span class="cr-alt-name">${esc(a.name)}</span>
+            <span class="cr-tag" data-tag="${esc(a.tag)}">${esc(a.tag)}</span>
+            ${a.local ? `<span class="cr-tag is-local">要在本地跑</span>` : ""}
+          </div>
+          <pre class="res-out"><code>${esc(a.code)}</code></pre>
+          <dl class="cr-notes">
+            <dt>好处</dt><dd>${esc(a.good)}</dd>
+            ${a.bad ? `<dt>代价</dt><dd>${esc(a.bad)}</dd>` : ""}
+            <dt>什么时候选它</dt><dd>${esc(a.when)}</dd>
+          </dl>
+        </div>`).join("");
+      return `<div class="cr-box">
+        <div class="cr-head">
+          <strong>为什么这样写</strong>
+          <span>${esc(rev.title)}</span>
+        </div>
+        <p class="cr-point">${esc(rev.point)}</p>
+        ${alts}
+        <p class="cr-foot">自动判分只管对错，不管好坏。这里比的是取舍——没有唯一正确答案，只有「在什么场景下哪个更合适」。</p>
+      </div>`;
+    }
+
     solutionBtn?.addEventListener("click", () => {
       if (!solutionBox) return;
       solutionBox.hidden = false;
       solutionBox.className = "solution-box";
+      const rev = REVIEWS_BY_ID[current.id];
       solutionBox.innerHTML = `<div class="sol-head">参考答案 <span>先自己写，卡住了再看</span></div>
         <pre class="res-out"><code>${esc(current.solution)}</code></pre>
         <p class="sol-note">${esc(current.solutionNote || "")}</p>
-        <button class="btn small" id="solutionRetry" type="button">我要自己再写一遍</button>`;
+        <button class="btn small" id="solutionRetry" type="button">我要自己再写一遍</button>
+        ${rev ? renderReview(rev) : ""}`;
       solutionBox.querySelector("#solutionRetry")?.addEventListener("click", () => {
         solutionBox.hidden = true;
         editor.value = current.starter;

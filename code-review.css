@@ -1,0 +1,106 @@
+/* 代码评审（为什么这样写）的样式。
+ * 只追加，不改动 theme.css 里已有的规则。
+ * 颜色全部走 theme.css 已有的 CSS 变量，深色模式自动切换。 */
+
+/* 整体盒子：跟在参考答案下面，视觉上是一条独立的「对比区」 */
+.cr-box {
+  border-top: 1px solid var(--line);
+  padding: 14px 15px 15px;
+  display: grid;
+  gap: 12px;
+}
+
+.cr-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cr-head strong { font-size: 13.5px; font-weight: 620; color: var(--accent); }
+.cr-head span { font-size: 12px; color: var(--ink-3); }
+
+/* 一句话结论：先给结论，再看细节 */
+.cr-point {
+  margin: 0;
+  padding: 10px 13px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+/* 单个写法 */
+.cr-alt {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--panel);
+}
+.cr-alt.is-bad { border-color: color-mix(in srgb, var(--danger) 28%, var(--line)); }
+
+.cr-alt-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 13px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-2);
+}
+.cr-alt-num {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+.cr-alt-name { font-size: 13px; font-weight: 600; color: var(--ink); }
+
+/* 维度标签：这条写法主要在哪一维度上占优 */
+.cr-tag {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent-2-soft);
+  color: var(--accent-2);
+  white-space: nowrap;
+}
+.cr-tag[data-tag="别这么写"] { background: var(--danger-soft); color: var(--danger); }
+.cr-tag[data-tag="性能"],
+.cr-tag[data-tag="省内存"] { background: var(--accent-3-soft); color: var(--accent-3); }
+.cr-tag[data-tag="惯用"] { background: var(--accent-soft); color: var(--accent); }
+.cr-tag.is-local { margin-left: 0; background: var(--panel-2); color: var(--ink-3); }
+
+.cr-alt .res-out { border-radius: 0; max-height: min(30vh, 220px); }
+
+/* 好处 / 代价 / 什么时候选它 */
+.cr-notes {
+  margin: 0;
+  padding: 11px 13px;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 12px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.cr-notes dt { color: var(--ink-3); font-weight: 600; white-space: nowrap; }
+.cr-notes dd { margin: 0; color: var(--ink-2); white-space: pre-line; }
+
+.cr-foot {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-3);
+  line-height: 1.6;
+}
+
+/* 复习页里的错题卡：正面是多行题目，要留出呼吸感 */
+.rv-question { white-space: normal; }

@@ -130,6 +130,97 @@
     return !!(state && state.due && state.due <= today);
   }
 
+  /* ============================================================
+     错题 → 复习卡（纯函数，可测）
+     ============================================================
+     练习场里做错的题不该只躺在错题本里：错题说明这个知识点没真懂，
+     应该按遗忘曲线回来。这里把错题变成一张「复习卡」，排进今天的队列。
+
+     卡的来源有两条：
+       1. 错题本里还躺着的题（inWrongBook 为真）→ 自动生成一张卡
+       2. 学员在错题本里手动点「加进复习」→ 也生成一张卡
+     卡的正面是「这道题考什么 + 你当时错在哪」，背面是参考答案和评审。
+     生成是幂等的：同一道题重复生成不会产生第二张卡。 */
+
+  /** 练习场进度里哪些题要进复习：错题本里的 + 手动标记的 */
+  function wrongIdsFromProgress(progress) {
+    const p = progress || {};
+    return Object.keys(p).filter(id => p[id] && p[id].inWrongBook === true);
+  }
+
+  /**
+   * 把一道题变成复习卡。
+   * @param {Object} ex 题目对象（来自 window.PythonExercises.exercises）
+   * @param {Object} st 该题的进度（{ wrongCount, lastWrongAt, ... }）
+   * @param {Object|null} review 该题的代码评审（来自 CODE_REVIEWS），没有就是 null
+   */
+  function cardFromExercise(ex, st, review) {
+    if (!ex || !ex.id) return null;
+    const s = st || {};
+    const wrongCount = s.wrongCount || 0;
+    const front = `【错题重练】${ex.title}\n\n${ex.prompt}\n\n这道题你做错过 ${wrongCount} 次。现在不看答案，能写对吗？`;
+    const backParts = [`**参考答案**\n${ex.solution}`];
+    if (ex.solutionNote) backParts.push(ex.solutionNote);
+    if (review && review.point) backParts.push(`**为什么这样写**：${review.point}`);
+    return {
+      id: `ex-${ex.id}`,
+      ch: ex.chapter || "ch99",
+      topic: `错题 · ${ex.level || ""}`.trim(),
+      front,
+      back: backParts.join("\n\n"),
+      fromExercise: ex.id,
+      wrongCount
+    };
+  }
+
+  /**
+   * 生成全部错题卡。幂等：已经在复习状态里出现过的卡不再重复生成。
+   * @param {Array} exercises 题库
+   * @param {Object} progress 练习场进度
+   * @param {Object} reviews { 题目id: 评审对象 }
+   * @param {Object} states 复习卡状态（用来去重）
+   */
+  function buildWrongCards(exercises, progress, reviews, states) {
+    const list = exercises || [];
+    const byId = new Map(list.map(e => [e.id, e]));
+    const out = [];
+    const seen = new Set();
+    for (const id of wrongIdsFromProgress(progress)) {
+      if (seen.has(id)) continue;
+      const ex = byId.get(id);
+      if (!ex) continue;                       // 题库被删过，跳过
+      const card = cardFromExercise(ex, progress[id], (reviews || {})[id] || null);
+      if (!card) continue;
+      seen.add(id);
+      out.push(card);
+    }
+    return out;
+  }
+
+  /**
+   * 把错题卡排进队列：错题卡排在普通卡前面（刚做错的印象最深，先重练）。
+   * 只排「新卡」和「已到期」的——已经复习过、还没到期的错题卡今天不来。
+   * @param {Array} baseQueue 普通卡排出来的队列
+   * @param {Array} wrongCards 错题卡
+   * @param {Object} states 复习卡状态
+   * @param {string} today YYYY-MM-DD
+   */
+  function mergeWrongIntoQueue(baseQueue, wrongCards, states, today) {
+    const base = baseQueue || [];
+    const cards = wrongCards || [];
+    const st = states || {};
+    const t = today || todayStr();
+    const due = cards.filter(c => !st[c.id] || isDue(st[c.id], t));
+    const seen = new Set();
+    const out = [];
+    for (const c of due.concat(base)) {
+      if (seen.has(c.id)) continue;      // 同一张卡不排两次
+      seen.add(c.id);
+      out.push(c);
+    }
+    return { queue: out, wrongDue: due.length };
+  }
+
   /** 按章节轮转，避免连着出同一章的卡 */
   function interleave(cards) {
     const buckets = new Map();
@@ -177,7 +268,8 @@
 
   const api = Object.freeze({
     CARDS, todayStr, addDays, daysBetween, newState, nextState, isDue,
-    interleave, buildQueue, stats, cardById: id => CARDS.find(c => c.id === id) || null
+    interleave, buildQueue, stats, cardById: id => CARDS.find(c => c.id === id) || null,
+    wrongIdsFromProgress, cardFromExercise, buildWrongCards, mergeWrongIntoQueue
   });
   window.PythonReview = api;
 
@@ -230,13 +322,39 @@
       try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* 隐私模式 */ }
     }
 
+    /* ---------- 错题 → 复习卡 ----------
+     * 练习场的错题本（localStorage 里 exercises.js 写的那份进度）里还躺着的题，
+     * 自动变成复习卡排进今天。学员不用手动搬——做错就等于「这道题需要复习」。 */
+    const EX_PROGRESS_KEY = "pystudy.exercises.v2";
+
+    function readExerciseProgress() {
+      try { return JSON.parse(localStorage.getItem(EX_PROGRESS_KEY)) || {}; }
+      catch { return {}; }
+    }
+
+    /** 当前的错题卡（每次开一轮重新读，练习场随时可能新添错题） */
+    function currentWrongCards() {
+      const api2 = window.PythonExercises;
+      if (!api2 || !Array.isArray(api2.exercises)) return [];
+      const reviews = {};
+      if (typeof CODE_REVIEWS !== "undefined" && Array.isArray(CODE_REVIEWS)) {
+        for (const r of CODE_REVIEWS) reviews[r.id] = r;
+      }
+      return buildWrongCards(api2.exercises, readExerciseProgress(), reviews, state.states);
+    }
+
     function refreshStats() {
       const s = stats(CARDS, state.states, today);
-      if (dueEl) dueEl.textContent = s.due;
-      if (newEl) newEl.textContent = Math.min(s.fresh, 6);
+      /* 错题卡也算进「到期」和「新卡」——页签上的角标要让学员知道有错题要重练 */
+      const wrong = currentWrongCards();
+      const st = state.states;
+      const wrongDue = wrong.filter(c => !st[c.id] || isDue(st[c.id], today));
+      const wrongFresh = wrong.filter(c => !st[c.id]);
+      if (dueEl) dueEl.textContent = s.due + wrongDue.length - wrongFresh.length;
+      if (newEl) newEl.textContent = Math.min(s.fresh + wrongFresh.length, 6);
       if (doneEl) doneEl.textContent = s.done;
       document.querySelectorAll("[data-review-badge]").forEach(el => {
-        const n = s.due;
+        const n = s.due + wrongDue.length;
         el.textContent = n > 0 ? String(n) : "";
         el.hidden = n === 0;
       });
@@ -266,7 +384,11 @@
     }
 
     function startSession() {
-      queue = buildQueue(CARDS, state.states, today, { newLimit: 6 });
+      /* 错题卡优先：刚做错的题印象最深，先重练。普通卡按原来的排期走。 */
+      const wrong = currentWrongCards();
+      const base = buildQueue(CARDS, state.states, today, { newLimit: 6 });
+      const merged = mergeWrongIntoQueue(base, wrong, state.states, today);
+      queue = merged.queue;
       pos = 0;
       attempts = new Map();
       sessionCount = 0;
@@ -283,8 +405,9 @@
       cardEl.hidden = false;
       chEl.textContent = `${card.ch} · ${card.topic}`;
       idxEl.textContent = `第 ${pos + 1} / ${queue.length} 张`;
-      frontEl.innerHTML = mdLite(card.front);
-      backTextEl.innerHTML = mdLite(card.back);
+      /* 错题卡是多行文本（含题目要求），普通卡是一句话——都按多行保留换行 */
+      frontEl.innerHTML = mdLite(card.front).replace(/\n/g, "<br>");
+      backTextEl.innerHTML = mdLite(card.back).replace(/\n/g, "<br>");
       backEl.hidden = true;
       answerEl.value = "";
       answerEl.hidden = false;
@@ -330,6 +453,23 @@
       const n = (attempts.get(card.id) || 0) + 1;
       attempts.set(card.id, n);
 
+      /* 错题卡评「熟了」= 这道题在错题本里毕业了：从练习场进度里清掉 inWrongBook，
+       * 这样它不会再生成新的复习卡。评「勉强/忘了」则继续留在错题本里。 */
+      if (card.fromExercise && grade === "good") {
+        try {
+          const prog = JSON.parse(localStorage.getItem(EX_PROGRESS_KEY)) || {};
+          if (prog[card.fromExercise]) {
+            prog[card.fromExercise].inWrongBook = false;
+            prog[card.fromExercise].graduatedAt = Date.now();
+            localStorage.setItem(EX_PROGRESS_KEY, JSON.stringify(prog));
+            if (typeof toast === "function") {
+              toast(`「${card.topic.replace(/^错题 · /, "")}」从错题本毕业了`);
+            }
+            window.dispatchEvent(new CustomEvent("wb-wrongbook-changed"));
+          }
+        } catch { /* 隐私模式下写不了，不影响本次复习 */ }
+      }
+
       // 答错的卡当天再出现一次（但最多 3 次，避免卡死）
       if (grade === "again" && n < 3) {
         const at = Math.min(queue.length, pos + 2 + Math.floor(Math.random() * 2));
@@ -365,6 +505,40 @@
         if (e.key === "2") applyGrade("hard");
         if (e.key === "3") applyGrade("good");
       }
+    });
+
+    /* 练习场新添了错题 → 把新错题卡插进队列。
+     * 不能整队重排：学员正看着的那张卡会突然消失。
+     * 做法：只补「队列里还没有、且今天该复习」的错题卡，插在当前卡之后；
+     * 如果这一轮还没开始（或已经走完），直接重开一轮，让错题卡排在最前面。 */
+    function syncWrongCards() {
+      const wrong = currentWrongCards();
+      if (!wrong.length) { refreshStats(); return; }
+      const st = state.states;
+      const wanted = wrong.filter(c => !st[c.id] || isDue(st[c.id], today));
+      if (!wanted.length) { refreshStats(); return; }
+
+      const inQueue = new Set(queue.map(c => c.id));
+      const missing = wanted.filter(c => !inQueue.has(c.id));
+      if (!missing.length) { refreshStats(); return; }
+
+      const notStarted = cardEl.hidden || pos >= queue.length || (pos === 0 && sessionCount === 0);
+      if (notStarted) { startSession(); return; }
+
+      /* 插在当前卡之后，学员正在看的那张不动 */
+      queue.splice(pos + 1, 0, ...missing);
+      idxEl.textContent = `第 ${pos + 1} / ${queue.length} 张`;
+      refreshStats();
+    }
+
+    window.addEventListener("wb-wrongbook-changed", syncWrongCards);
+    /* 切到复习页时也同步一次：init 早在页面加载时就跑过了，那时错题本可能还是空的 */
+    document.addEventListener("click", e => {
+      const btn = e.target.closest('.tab[data-view="review"]');
+      if (btn) setTimeout(syncWrongCards, 0);
+    });
+    window.addEventListener("hashchange", () => {
+      if (location.hash === "#review") setTimeout(syncWrongCards, 0);
     });
 
     startSession();
