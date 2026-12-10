@@ -1,0 +1,889 @@
+{
+  "summary": {
+    "total": 88,
+    "passed": 88,
+    "failed": 0
+  },
+  "rows": [
+    {
+      "id": "hello",
+      "chapter": "ch01",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "你好，Python！",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "vars",
+      "chapter": "ch02",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "你好，小明",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "fstring",
+      "chapter": "ch03",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "小明 考了 95 分",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "calc",
+      "chapter": "ch02",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "13",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "input-sum",
+      "chapter": "ch03",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "42",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "branch",
+      "chapter": "ch04",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "B",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "loop-range",
+      "chapter": "ch05",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "1\n2\n3\n4\n5",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "while-sum",
+      "chapter": "ch05",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "5050",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "list-total",
+      "chapter": "ch07",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "49",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "str-clean",
+      "chapter": "ch07",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "hello|python",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "dict-sum",
+      "chapter": "ch08",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "2700",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "func-def",
+      "chapter": "ch06",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "37.5",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "nine-nine",
+      "chapter": "ch05",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "1*1=1\n1*2=2 2*2=4\n1*3=3 2*3=6 3*3=9\n1*4=4 2*4=8 3*4=12 4*4=16\n1*5=5 2*5=10 3*5=15 4*5=20 5*5=25\n1*6=6 2*6=12 3*6=18 4*6=24 5*6=30 6*6=36\n1*7=7 2*7=14 3*7=21 4*7=28 5*7=35 6*7=42 7*7=49\n1*8=8 2*8=16 3*8=24 4*8=32 5*8=40 6*8=48 7*8=56 8*8=64\n1*9=9 2*9=18 3*9=27 4*9=36 5*9=45 6*9=54 7*9=63 8*9=72 9*9=81",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "class-bank",
+      "chapter": "ch12",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "300",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-str-format",
+      "chapter": "ch03",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "1,234,567.89 元",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-79",
+      "chapter": "ch04",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-str-slice",
+      "chapter": "ch07",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "财务部",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-565",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-456",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-141",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-170",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-272",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-460",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-412",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-226",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-168",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-250",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-172",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-128",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-436",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-450",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-list-append",
+      "chapter": "ch07",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "3\n6\n9",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-421",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-max-min",
+      "chapter": "ch07",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "最高 92，最低 65",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-90",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-554",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-431",
+      "chapter": "ch08",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-414",
+      "chapter": "ch08",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-394",
+      "chapter": "ch08",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-args-total",
+      "chapter": "ch09",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "6",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-recursion-fact",
+      "chapter": "ch09",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "120",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-csv-fields",
+      "chapter": "ch10",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "张三 8000 财务部",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-math-sqrt",
+      "chapter": "ch10",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "12.0",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-phone-check",
+      "chapter": "ch15",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "True",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-sql-select",
+      "chapter": "ch16",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "SELECT name, salary FROM employees WHERE salary > 8000",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-chart-data",
+      "chapter": "ch17",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "[{'m': '1月', 'v': 120}, {'m': '2月', 'v': 90}]",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-479",
+      "chapter": "ch02",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-3",
+      "chapter": "ch05",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-420",
+      "chapter": "ch05",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-nested-loop",
+      "chapter": "ch05",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "****\n****\n****",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-295",
+      "chapter": "ch05",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-96",
+      "chapter": "ch05",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-while-guess",
+      "chapter": "ch05",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "7",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-func-default",
+      "chapter": "ch06",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "60.0\n130.0",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-444",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-65",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-161",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-104",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-comprehension",
+      "chapter": "ch07",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "[3, 6, 9, 12, 15, 18]",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-265",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-270",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-413",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-75",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-145",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-63",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-251",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-443",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-140",
+      "chapter": "ch08",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-572",
+      "chapter": "ch08",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-573",
+      "chapter": "ch08",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-set-diff",
+      "chapter": "ch08",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "李四",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-dict-count",
+      "chapter": "ch08",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "{'苹果': 3, '香蕉': 1, '橙子': 1}",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-recursion-fib",
+      "chapter": "ch09",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "55",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-lambda-sort",
+      "chapter": "ch09",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "[('a', 1), ('b', 2)]",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-join-lines",
+      "chapter": "ch10",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "第一行\n第二行\n第三行",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-try",
+      "chapter": "ch11",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "输入不是数字",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-inherit-method",
+      "chapter": "ch13",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "张三的报表已完成",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-inherit-override",
+      "chapter": "ch13",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "汪汪",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-closure-add",
+      "chapter": "ch14",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "15",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-extract-digits",
+      "chapter": "ch15",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "123456",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-sql-insert",
+      "chapter": "ch16",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "INSERT INTO employees (name, salary) VALUES ('张三', 8500)",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-pie-share",
+      "chapter": "ch17",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "30.0\n10.0\n60.0",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-filter-names",
+      "chapter": "ch18",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "乙",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-165",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "mbpp-417",
+      "chapter": "ch07",
+      "kind": "assert",
+      "status": "pass",
+      "passed": true,
+      "stdout": "",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-class-simple",
+      "chapter": "ch12",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "书名：Python入门，价格：59",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-manual-decorate",
+      "chapter": "ch14",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "**hi**",
+      "missing": "",
+      "error": ""
+    },
+    {
+      "id": "own-mini-report",
+      "chapter": "ch18",
+      "kind": "output",
+      "status": "pass",
+      "passed": true,
+      "stdout": "总工资 24700，平均 8233.3，最高 乙",
+      "missing": "",
+      "error": ""
+    }
+  ]
+}
