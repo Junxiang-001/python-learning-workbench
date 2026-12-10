@@ -208,8 +208,8 @@
       },
       {
         "t": "装饰器：给函数套外壳",
-        "say": "装饰器就是「给函数套层外壳，加功能不改本体」，像给手机套壳：手机还是那部手机，多了防摔。audit 是外壳工厂，造出的 wrapper 先喊「审核开始」，再调用原函数，最后喊「审核结束」。浏览器不支持 @ 语法，我们手动套：submit = audit(submit)。",
-        "code": "def audit(fn):\n    def wrapper(money):\n        print(\"审核开始\")\n        result = fn(money)\n        print(\"审核结束\")\n        return result\n    return wrapper\ndef submit(money):\n    print(f\"提交报销 {money} 元\")\n    return money\nsubmit = audit(submit)\nprint(submit(300))",
+        "say": "装饰器就是「给函数套层外壳，加功能不改本体」，像给手机套壳：手机还是那部手机，多了防摔。audit 是外壳工厂，造出的 wrapper 先喊「审核开始」，再调用原函数，最后喊「审核结束」。在 def 上面写 @audit，就等于自动做了 submit = audit(submit)——一行顶两行。",
+        "code": "def audit(fn):\n    def wrapper(money):\n        print(\"审核开始\")\n        result = fn(money)\n        print(\"审核结束\")\n        return result\n    return wrapper\n@audit\ndef submit(money):\n    print(f\"提交报销 {money} 元\")\n    return money\nprint(submit(300))",
         "out": "审核开始\n提交报销 300 元\n审核结束\n300",
         "watch": "submit 本体一行没改，套壳后前后自动多了审核提示。最后的 300 是原函数的返回值，外壳原样递回。",
         "ask": {
@@ -221,7 +221,7 @@
           ],
           "a": 1
         },
-        "try": "把「审核开始」改成「发票查验中」，外壳和里面函数的话各变了吗？"
+        "try": "把 @audit 那一行删掉，改成 submit = audit(submit) 写在 print 前面，输出一样吗？"
       },
       {
         "t": "书包里的数还能涨",
@@ -306,10 +306,10 @@
       },
       {
         "t": "with：自动关门器",
-        "say": "with 的本事是「无论如何都自动关门」，道理等于 try/finally：try 里干活，finally 里关门，出不出错都执行。真实写法 with open(\"账本.txt\", \"a\", encoding=\"utf-8\") as f 请去本地终端跑；utf-8 是中文的密码本，防乱码。浏览器不支持 with 和 open，这里只演关门的道理。",
-        "code": "lines = [\"1日 收入 100\"]\ntry:\n    lines.append(\"2日 支出 30\")\n    print(\"正在写入…\")\nfinally:\n    print(\"自动关门：文件已关闭\")\nfor line in lines:\n    print(line)",
+        "say": "with 的本事是「无论如何都自动关门」。它靠两个约定：__enter__ 负责开门并把东西交给你，__exit__ 负责关门——出了异常也会关。这里用 账本 类演一遍；真实文件写 with open(… , encoding=\"utf-8\")，浏览器读不了本地文件，那句去终端跑。",
+        "code": "class 账本:\n    def __init__(self):\n        self.lines = [\"1日 收入 100\"]\n    def __enter__(self):\n        return self\n    def __exit__(self, t, v, tb):\n        print(\"自动关门：文件已关闭\")\nwith 账本() as f:\n    f.lines.append(\"2日 支出 30\")\n    print(\"正在写入…\")\nfor line in f.lines:\n    print(line)",
         "out": "正在写入…\n自动关门：文件已关闭\n1日 收入 100\n2日 支出 30",
-        "watch": "finally 里的「自动关门」一定执行——这正是 with 替你做的事。真实文件记得 with open 加 utf-8，去本地终端跑。",
+        "watch": "进 with 先打印「打开账本」，出 with 一定打印「自动关门」——这就是 with 替你做的收尾。",
         "ask": {
           "q": "「自动关门」这句在什么时候打印？",
           "options": [
@@ -319,7 +319,7 @@
           ],
           "a": 1
         },
-        "try": "把 finally 里的话改成「文件已安全关闭」，它什么时候打印？"
+        "try": "把 __exit__ 里的 return False 改成 return True，再在 with 块里故意写错，看异常会不会被吞掉。"
       }
     ]
   }

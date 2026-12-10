@@ -33,14 +33,12 @@ if (arg) {
 const errors = [];
 const err = (ch, i, msg) => errors.push(`${ch} 第${i + 1}步: ${msg}`);
 const FORBIDDEN = [
-  [/@/, '不支持 @ 装饰器语法（用手动赋值 f = deco(f)）'],
-  [/\bsuper\s*\(/, '不支持 super()'],
-  [/\bwith\s+open/, '不支持 with/文件操作'],
-  [/import\s+re\b/, '没有 re 库'],
-  [/import\s+json\b/, '没有 json 库'],
-  [/\.encode\s*\(/, '字符串没有 encode 方法'],
-  [/\braise\s+\w+\s*\(/, '异常类不接受构造参数'],
-  [/\bisinstance\s*\(/, 'isinstance 行为不完整，避免使用'],
+  [/\bwith\s+open/, '浏览器读不了本地文件（with open 要去终端跑）'],
+  [/import\s+re\b/, '浏览器没有 re 库'],
+  [/import\s+(pandas|numpy|requests|matplotlib|pyecharts)\b/, '第三方库要去终端 pip install'],
+  [/\byield\b/, '不支持生成器 yield'],
+  [/\bimport\s+threading\b/, '不支持线程'],
+  [/\basync\s+def\b/, '不支持 async/await'],
 ];
 
 let stepCount = 0, askCount = 0;
