@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#f2efe8">
 <title>Python 学习工作台</title>
-<link rel="stylesheet" href="style.css?v=20261126a">
-<link rel="stylesheet" href="enhancements.css?v=20261126b">
+<link rel="stylesheet" href="style.css?v=20261126b">
+<link rel="stylesheet" href="enhancements.css?v=20261126e">
 <link rel="stylesheet" href="dashboard-refresh.css?v=20261107a">
-<link rel="stylesheet" href="theme.css?v=20261126a">
+<link rel="stylesheet" href="theme.css?v=20261126b">
 </head>
 <body>
 <!-- 首次访问欢迎 -->
@@ -53,20 +53,31 @@
       <p class="brand-sub">零基础 · 今天只做一小步</p>
     </div>
   </div>
+  <!-- 学习闭环的四个入口常驻；其余八个是「查一查」的功能，收进「更多」，
+       免得 12 个页签把顶栏挤成横向滚动条。它们仍是 .tab[data-view]，activateView 不用区分。 -->
   <nav class="tabs" aria-label="功能导航">
     <button class="tab active" data-view="dashboard" aria-current="page">首页</button>
-    <button class="tab" data-view="review">复习<span class="tab-badge" data-review-badge hidden></span></button>
-    <button class="tab" data-view="practice">练习场</button>
-    <button class="tab" data-view="map">思维导图</button>
     <button class="tab" data-view="notes">章节学习</button>
-    <button class="tab" data-view="path">学习路线</button>
-    <button class="tab" data-view="cheats">速查表</button>
-    <button class="tab" data-view="pomodoro">番茄钟</button>
-    <button class="tab" data-view="env">环境指南</button>
-    <button class="tab" data-view="links">资源导航</button>
-    <button class="tab" data-view="achieve">成就墙</button>
-    <button class="tab" data-view="method">方法</button>
+    <button class="tab" data-view="practice">练习场</button>
+    <button class="tab" data-view="review">复习<span class="tab-badge" data-review-badge hidden></span></button>
+    <button class="tab tab-more-btn" id="tabMoreBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="tabMoreMenu"
+      title="思维导图、学习路线、速查表、番茄钟、环境指南、资源导航、成就墙、方法">更多 ▾</button>
   </nav>
+  <!-- 「更多」下拉。挂在顶栏而不是 .tabs 里：.tabs 是横向滚动容器，会把绝对定位的菜单裁掉。 -->
+  <div class="tab-more-menu" id="tabMoreMenu" role="group" aria-label="更多功能" hidden>
+    <button class="tab" data-view="map" data-label="思维导图" type="button"><span class="tm-icon" aria-hidden="true">🗺️</span>思维导图</button>
+    <button class="tab" data-view="path" data-label="学习路线" type="button"><span class="tm-icon" aria-hidden="true">🧭</span>学习路线</button>
+    <button class="tab" data-view="cheats" data-label="速查表" type="button"><span class="tm-icon" aria-hidden="true">📋</span>速查表</button>
+    <button class="tab" data-view="pomodoro" data-label="番茄钟" type="button"><span class="tm-icon" aria-hidden="true">🍅</span>番茄钟</button>
+    <button class="tab" data-view="env" data-label="环境指南" type="button"><span class="tm-icon" aria-hidden="true">🧰</span>环境指南</button>
+    <button class="tab" data-view="links" data-label="资源导航" type="button"><span class="tm-icon" aria-hidden="true">🔗</span>资源导航</button>
+    <button class="tab" data-view="achieve" data-label="成就墙" type="button"><span class="tm-icon" aria-hidden="true">🏆</span>成就墙</button>
+    <button class="tab" data-view="method" data-label="方法" type="button"><span class="tm-icon" aria-hidden="true">💡</span>方法</button>
+    <div class="tab-more-sep" role="separator"></div>
+    <label class="tab-more-setting" title="正文和代码放大约 12%，适合给孩子或长辈看">
+      <input type="checkbox" id="bigTextToggle"> 大字模式
+    </label>
+  </div>
   <div class="topbar-right">
     <button id="levelBadge" class="level-badge" aria-label="查看等级与成就">
       <span class="level-title">编程萌新</span>
@@ -367,6 +378,7 @@
           <div>
             <h2 id="noteTitle">—</h2>
             <p id="noteTopics" class="note-topics"></p>
+            <p id="noteOptHint" class="note-opt-hint" hidden>🧭 选修章：新手可以先跳过，不影响后面的实战；需要时再回来。</p>
           </div>
           <label class="done-toggle">
             <input type="checkbox" id="chapterDone">
@@ -560,20 +572,56 @@
 <!-- 彩带效果容器 -->
 <canvas id="confetti" class="confetti-canvas"></canvas>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<!-- 宽屏看课：页内大窗播放 + 右侧同步笔记（不跳去 B 站）。由 app.js 的 openTheater/closeTheater 控制 -->
+<div id="videoTheater" class="vt" hidden role="dialog" aria-modal="true" aria-label="宽屏看课">
+  <div class="vt-head">
+    <div class="vt-title">
+      <b id="vtChapter">—</b>
+      <span id="vtNow" class="vt-now"></span>
+    </div>
+    <div class="vt-head-actions">
+      <span class="vt-hint">笔记与章节页同步自动保存 · Esc 退出</span>
+      <a class="btn small" id="vtBili" href="#" target="_blank" rel="noopener" title="嵌入播放器未登录最高 480P；B 站页面可选最高清晰度（本课源视频 1080P）">去 B 站看高清 ↗</a>
+      <button class="btn small" id="vtClose" type="button">✕ 退出宽屏</button>
+    </div>
+  </div>
+  <div class="vt-body">
+    <div class="vt-stage">
+      <div class="vt-player" id="vtPlayerBox">
+        <iframe id="vtFrame" src="about:blank" scrolling="no" frameborder="no" framespacing="0" allowfullscreen="true" title="宽屏教学视频"></iframe>
+        <div id="vtHd" class="vt-hd" hidden></div>
+      </div>
+      <p class="vt-quality-hint" id="vtQualityHint" aria-live="polite"></p>
+      <div class="vt-list" id="vtList" aria-label="选集"></div>
+    </div>
+    <div class="vt-notes">
+      <div class="vt-notes-head"><span>📝 边看边记</span><span id="vtSaveStatus" class="save-status" aria-live="polite"></span></div>
+      <textarea id="vtNoteArea" spellcheck="false" aria-label="宽屏看课笔记区，与章节笔记同步" placeholder="看到哪、记到哪：&#10;## 关键词&#10;## 没懂的点&#10;## 想试的代码"></textarea>
+      <div class="vt-notes-foot">
+        <button class="btn small" id="vtInsertCode" type="button">{ } 代码块</button>
+        <button class="btn small" id="vtInsertH2" type="button">H2</button>
+        <button class="btn small" id="vtInsertList" type="button">• 列表</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="dev-overlay.js?v=20261116a"></script>
 <script src="data-mindmap.js?v=20261107a"></script>
-<script src="data-content.js?v=20261107a"></script>
+<script src="data-content.js?v=20261126d"></script>
 <script src="data-memory.js?v=20261107a"></script>
 <script src="data-videos.js?v=20261125a"></script>
-<script src="data-lessons.js?v=20261125a"></script>
+<script src="data-lessons.js?v=20261126d"></script>
 <script src="dashboard.js?v=20261107a"></script>
-<script src="enhancements.js?v=20261107a"></script>
-<script src="backup.js?v=20261107a"></script>
-<script src="app.js?v=20261126b"></script>
-<script src="pyexec.js?v=20261126a"></script>
+<script src="enhancements.js?v=20261126a"></script>
+<script src="backup.js?v=20261126a"></script>
+<script src="hd.js?v=20261126b"></script>
+<script src="app.js?v=20261126g"></script>
+<script src="pyexec.js?v=20261126b"></script>
 <script src="exercises-bank.js?v=20261107a"></script>
-<script src="exercises.js?v=20261126a"></script>
-<script src="lesson.js?v=20261126a"></script>
+<script src="exercises.js?v=20261126d"></script>
+<script src="lesson.js?v=20261126d"></script>
 <script src="review.js?v=20261107a"></script>
 <script src="method.js?v=20261107a"></script>
 <script src="fun.js?v=20261107a"></script>

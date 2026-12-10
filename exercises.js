@@ -725,6 +725,17 @@
       return null;
     }
 
+    /* 第07章是全书最重的一章（37 题）：按主题拆成 4 个小节，指南页分节显示进度。
+     * 映射人工维护（题库 exercises-bank.js 是生成文件，不改它）；新增题目记得归节。 */
+    const CH07_GROUPS = [
+      { name: "列表", ids: ["mbpp-141", "mbpp-460", "mbpp-412", "mbpp-168", "mbpp-436", "own-list-append", "own-max-min", "mbpp-554", "mbpp-65", "mbpp-161", "mbpp-104", "own-comprehension", "mbpp-145", "mbpp-251", "mbpp-443", "list-total"] },
+      { name: "切片", ids: ["own-str-slice", "mbpp-170", "mbpp-265", "mbpp-270"] },
+      { name: "元组", ids: ["mbpp-272", "mbpp-250", "mbpp-421", "mbpp-444", "mbpp-413", "mbpp-75", "mbpp-63", "mbpp-417"] },
+      { name: "字符串", ids: ["mbpp-565", "mbpp-456", "mbpp-226", "mbpp-172", "mbpp-128", "mbpp-450", "mbpp-90", "mbpp-165", "str-clean"] },
+    ];
+    const CH07_TOPIC = {};
+    CH07_GROUPS.forEach(g => g.ids.forEach(id => { CH07_TOPIC[id] = g.name; }));
+
     function renderList() {
       listEl.innerHTML = orderedExercises().map(item => {
         const st = progress[item.id] || {};
@@ -733,7 +744,7 @@
           <span class="ex-item-mark">${mark}</span>
           <span class="ex-item-body">
             <span class="ex-item-title">${esc(item.title)}</span>
-            <span class="ex-item-meta">${esc(item.level)} · ${esc(item.chapter)}</span>
+            <span class="ex-item-meta">${esc(item.level)} · ${esc(item.chapter === "ch07" && CH07_TOPIC[item.id] ? CH07_TOPIC[item.id] : item.chapter)}</span>
           </span>
         </button>`;
       }).join("");
@@ -1031,7 +1042,16 @@
       const list = EXERCISES.filter(e => e.chapter === chId);
       const passed = list.filter(e => progress[e.id]?.passed).length;
       const first = list.find(e => !progress[e.id]?.passed);
-      return { total: list.length, passed, firstId: first ? first.id : null };
+      const stats = { total: list.length, passed, firstId: first ? first.id : null };
+      if (chId === "ch07") {
+        stats.groups = CH07_GROUPS.map(g => {
+          const items = g.ids.map(id => EXERCISES.find(e => e.id === id)).filter(Boolean);
+          const p = items.filter(e => progress[e.id]?.passed).length;
+          const f = items.find(e => !progress[e.id]?.passed);
+          return { name: g.name, total: items.length, passed: p, firstId: f ? f.id : (items[0] ? items[0].id : null) };
+        });
+      }
+      return stats;
     };
 
     renderList();

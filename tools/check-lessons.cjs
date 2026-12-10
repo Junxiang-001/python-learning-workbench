@@ -62,6 +62,7 @@ for (const ch of ids) {
     need('t', 2, 20);
     need('say', 15, 220);
     need('watch', 8, 150);
+    need('try', 8, 80);
     if (typeof s.code !== 'string' || !s.code.trim()) return err(ch, i, 'code 缺失');
     const lines = s.code.split('\n');
     if (lines.length > 12) err(ch, i, `code ${lines.length} 行，超过 12 行上限`);

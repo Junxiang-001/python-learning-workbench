@@ -89,8 +89,8 @@ function replayHighlight(spans, e) {
   }
   return lit;
 }
-function replayClear(root) {
-  root.querySelectorAll(".rl.hl").forEach(sp => sp.classList.remove("hl"));
+function replayClear(root, sel = ".rl.hl") {
+  root.querySelectorAll(sel).forEach(sp => sp.classList.remove("hl"));
 }
 
 /* 极简 Markdown 渲染（标题/粗体/代码/列表/引用/表格/链接/分隔线） */
@@ -182,22 +182,83 @@ const ACHIEVEMENTS = {
 };
 
 /* ================= 视图切换 ================= */
+/* 「更多」下拉：思维导图 / 速查表 / 番茄钟等八个「查一查」的功能收在这里。
+ * 菜单是 .topbar 的直接子元素（不能放进 .tabs，那是横向滚动容器会把它裁掉），
+ * 打开时按「更多」按钮的实际位置对齐，右缘对齐、向左展开，不出视口。 */
+const moreBtn = () => document.getElementById("tabMoreBtn");
+const moreMenu = () => document.getElementById("tabMoreMenu");
+const inMoreMenu = el => !!(el && el.closest && el.closest(".tab-more-menu"));
+const MORE_TITLE = "思维导图、学习路线、速查表、番茄钟、环境指南、资源导航、成就墙、方法";
+/* :focus-visible 用来区分「键盘来的焦点」和「鼠标点出来的焦点」；个别环境不认这个伪类，当作否 */
+const focusVisible = el => { try { return !!el && el.matches(":focus-visible"); } catch { return false; } };
+function positionMoreMenu() {
+  const menu = moreMenu(), btn = moreBtn(), bar = btn && btn.closest(".topbar");
+  if (!menu || !btn || !bar) return;
+  if (window.innerWidth <= 720) { menu.style.left = ""; return; }   // 窄屏：整行铺满，交给 CSS
+  const b = btn.getBoundingClientRect(), t = bar.getBoundingClientRect();
+  const w = menu.offsetWidth || 300;
+  const left = Math.max(8, Math.min(b.right - w, window.innerWidth - w - 8));
+  menu.style.left = Math.round(left - t.left) + "px";
+}
+function setMoreMenu(open, focusFirst) {
+  const menu = moreMenu(), btn = moreBtn();
+  if (!menu || !btn || menu.hidden === !open) return;
+  menu.hidden = !open;
+  btn.setAttribute("aria-expanded", String(open));
+  btn.classList.toggle("open", open);
+  if (open) {
+    positionMoreMenu();
+    if (focusFirst) (menu.querySelector(".tab.active") || menu.querySelector(".tab"))?.focus();
+  }
+}
+function closeMoreMenu(restoreFocus) {
+  const menu = moreMenu();
+  if (!menu || menu.hidden) return;
+  setMoreMenu(false);
+  if (restoreFocus) moreBtn()?.focus({ preventScroll: true });
+}
+moreBtn()?.addEventListener("click", () => {
+  const opening = moreMenu().hidden;                     // 键盘打开：焦点直接进菜单，不用再 Tab 过右侧那排按钮
+  setMoreMenu(opening, opening && focusVisible(moreBtn()));
+});
+document.addEventListener("click", e => {
+  if (!e.target.closest("#tabMoreMenu, #tabMoreBtn")) closeMoreMenu(false);
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeMoreMenu(true); });
+window.addEventListener("resize", () => closeMoreMenu(false));
+
+/* 宽屏看课状态（提前声明：activateView 启动时就会调用 closeTheater） */
+const theater = { open: false, chId: null };
 function activateView(name, updateHash = true) {
   const btn = $(`.tab[data-view="${name}"]`);
   if (!btn || !$("#view-" + name)) return;
+  closeTheater();
+  const inMore = inMoreMenu(btn);
+  closeMoreMenu(false);
   $$(".tab").forEach(b => {
-    const active = b === btn;
+    const active = b === btn || (inMore && b.id === "tabMoreBtn");
     b.classList.toggle("active", active);
-    b.setAttribute("aria-current", active ? "page" : "false");
-    b.tabIndex = active ? 0 : -1;
+    b.setAttribute("aria-current", b === btn ? "page" : active ? "true" : "false");
+    // 不再只让当前页签可 Tab：没有方向键配合的 roving tabindex 等于把其他页签藏起来
+    b.tabIndex = 0;
   });
   $$(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
   if (updateHash && location.hash !== "#" + name) location.hash = name;
   if (name === "map") requestAnimationFrame(() => { if (!mapInited) initMapView(); });
-  requestAnimationFrame(() => btn.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }));
+  /* 收在菜单里的视图：按钮上显示它的名字（「更多 ▾」→「速查表 ▾」），让人知道自己身在何处；
+   * 滚动与键盘焦点都落到「更多」按钮上——菜单项这时已经看不见了。 */
+  const more = moreBtn();
+  if (more) {
+    const label = inMore ? (btn.dataset.label || btn.textContent.trim()) : "更多";
+    more.innerHTML = `${esc(label)} <span class="tm-caret" aria-hidden="true">▾</span>`;
+    more.title = inMore ? `当前在「${label}」，点这里切换其他功能` : MORE_TITLE;
+    if (inMore && focusVisible(btn)) more.focus({ preventScroll: true });
+  }
+  const anchor = inMore ? more : btn;
+  requestAnimationFrame(() => anchor?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }));
   markToday();
 }
-$$(".tab").forEach(btn => btn.addEventListener("click", () => activateView(btn.dataset.view)));
+$$(".tab:not(.tab-more-btn)").forEach(btn => btn.addEventListener("click", () => activateView(btn.dataset.view)));
 window.addEventListener("hashchange", () => {
   const parts = location.hash.slice(1).split("/");
   const name = parts[0];
@@ -445,7 +506,7 @@ function renderChapterNav() {
   nav.innerHTML = CHAPTERS.map(ch => {
     const done = store.done[ch.id], hasNote = (store.notes[ch.id] || "").trim().length > 0;
     const dot = done ? '<span class="ch-dot done" aria-label="已学完">✓</span>' : hasNote ? '<span class="ch-dot hasnote" aria-label="有笔记">●</span>' : "";
-    return `<li><button class="chapter-item${ch.id === curChapter ? " active" : ""}" data-ch="${ch.id}"><span class="ch-num">${ch.num}</span><span>${esc(ch.title)}</span>${dot}</button></li>`;
+    return `<li><button class="chapter-item${ch.id === curChapter ? " active" : ""}" data-ch="${ch.id}"><span class="ch-num">${ch.num}</span><span>${esc(ch.title)}</span>${ch.opt ? '<span class="ch-opt">选修</span>' : ""}${dot}</button></li>`;
   }).join("");
   const doneCount = CHAPTERS.filter(c => store.done[c.id]).length;
   $("#chapterProgress").textContent = `${doneCount}/${CHAPTERS.length} 章`;
@@ -455,10 +516,13 @@ $("#chapterNav").addEventListener("click", (e) => {
   if (btn) { flushNote(); curChapter = btn.dataset.ch; loadChapter(); }
 });
 function loadChapter() {
+  closeTheater();
   const ch = CHAPTERS.find(c => c.id === curChapter);
   store.lastChapter = curChapter;
   $("#noteTitle").textContent = `第${ch.num}章 · ${ch.title}`;
   $("#noteTopics").textContent = ch.topics;
+  const optHint = $("#noteOptHint");
+  if (optHint) optHint.hidden = !ch.opt;
   $("#chapterDone").checked = !!store.done[ch.id];
   renderMemoryPack(ch.id);
   renderChapterGuide(ch);
@@ -498,6 +562,10 @@ function flushNote() {
   const t = new Date().toTimeString().slice(0, 8);
   $("#saveStatus").textContent = `已自动保存 ${t}`;
   $("#saveStatus").classList.add("saved");
+  if (theater.open) {
+    $("#vtSaveStatus").textContent = `已自动保存 ${t}`;
+    $("#vtSaveStatus").classList.add("saved");
+  }
   renderChapterNav();
   const chG = CHAPTERS.find(c => c.id === curChapter);
   if (chG && $("#chapterGuide")) renderChapterGuide(chG);
@@ -505,8 +573,8 @@ function flushNote() {
 window.addEventListener("beforeunload", flushNote);
 function updateWordCount() {
   const v = $("#noteArea").value;
-  const words = v.trim() ? v.trim().split(/\s+/).length : 0;
-  $("#wordCount").textContent = `${v.length} 字符 · ${v.split("\n").length} 行 · ${words} 词`;
+  /* 中文按空格数「词」没有意义（一整句算 1 词），只报字符和行 */
+  $("#wordCount").textContent = `${v.length} 字符 · ${v.split("\n").length} 行`;
 }
 $("#chapterDone").addEventListener("change", (e) => {
   const firstCompletion = e.target.checked && !store.done[curChapter];
@@ -577,11 +645,15 @@ function renderMemoryPack(chId) {
   const box = $("#memoryPack");
   if (!pack) { box.innerHTML = ""; return; }
   const open = !!store.mpOpen[chId];
-  const seen = store.mpSeen[chId] ? "✓ 已读" : "NEW 未读";
+  /* 头部分两行：标题（带 NEW/已读 小标）+ 副题。原先三段挤在一行，右栏放不下时
+   * 「NEW 未读」会折成两行盖到「拆开看看」上（评审 P0-3）。样式见 theme.css「记忆包头」。 */
+  const flag = store.mpSeen[chId] ? `<span class="mp-flag read">已读</span>` : `<span class="mp-flag">NEW</span>`;
   let html = `<button class="mp-toggle" id="mpToggle" aria-expanded="${open}">
-    <span>🎁 本章记忆包 · 口诀 / 故事 / 来历 / 避坑</span>
-    <span style="font-size:11px;font-weight:400">${seen}</span>
-    <span class="mp-caret">${open ? "▲ 收起" : "▼ 拆开看看"}</span>
+    <span class="mp-main">
+      <span class="mp-title">🎁 本章记忆包${flag}</span>
+      <span class="mp-sub">口诀 · 故事 · 来历 · 避坑</span>
+    </span>
+    <span class="mp-caret">${open ? "收起 ▲" : "拆开看看 ▼"}</span>
   </button>`;
   if (open) {
     html += `<div class="mp-cards">` + MP_META.map(m => `
@@ -618,6 +690,53 @@ function bilibiliUrl(bvid, page) {
   return "https://www.bilibili.com/video/" + bvid + "/?p=" + page;
 }
 
+/* ================= 高清模式（可选「高清助手」） =================
+ * 2026 版 B 站外链播放器把非白名单域名锁死在 360P，登录也没用
+ * （实测证据见 research/2026-11-26-bilibili-hd.md）。助手在线时改用
+ * 原生 <video> 直连 CDN 的 MP4（720P/1080P）；离线或失败自动回退嵌入。 */
+function hdOn() { return !!(window.HD && HD.available); }
+function playerMarkup(bvid, page, title) {
+  if (hdOn()) {
+    return `<div class="hd-player" data-bvid="${bvid}" data-page="${page}"><video controls preload="metadata" playsinline></video><span class="hd-badge">高清加载中…</span></div>`;
+  }
+  return `<iframe src="${videoSrc(bvid, page)}" scrolling="no" frameborder="no" framespacing="0" allowfullscreen="true" title="${title}"></iframe>`;
+}
+function hydrateHdPlayers(root) {
+  if (!hdOn() || !root) return;
+  root.querySelectorAll(".hd-player").forEach(box => {
+    if (box.dataset.hydrated) return;
+    box.dataset.hydrated = "1";
+    const bvid = box.dataset.bvid, page = Number(box.dataset.page);
+    const video = box.querySelector("video"), badge = box.querySelector(".hd-badge");
+    const showFallback = () => {
+      if (!box.isConnected) return;
+      const hint = box.closest('#vtHd') ? $('#vtQualityHint') : $('.cv-quality-hint', root);
+      const theaterPlayer = box.closest('#vtHd');
+      if (theaterPlayer) theaterPlayer.dataset.key = '';
+      box.outerHTML = `<iframe src="${videoSrc(bvid, page)}" allowfullscreen title="B 站嵌入播放器"></iframe>`;
+      if (hint) hint.textContent = '这集的原生视频加载失败，已切换到 B 站嵌入播放器。可重新选择这集再试。';
+    };
+    const updateQuality = () => {
+      const height = video.videoHeight;
+      if (!height) return;
+      badge.textContent = (height >= 720 ? '高清 ' : '') + height + 'P';
+      badge.classList.toggle('on', height >= 720);
+    };
+    video.addEventListener('loadedmetadata', updateQuality);
+    video.addEventListener('resize', updateQuality);
+    video.addEventListener('error', showFallback, { once: true });
+    HD.stream(bvid, page).then(info => {
+      if (box.isConnected) video.src = info.url;
+    }).catch(showFallback);
+  });
+}
+function qualityHintHtml() {
+  if (hdOn()) {
+    return '原生视频 · 清晰度以播放器实际显示为准';
+  }
+  return '正在使用 B 站嵌入播放器。桌面「Python 学习工作台」快捷方式可直接打开高清入口。';
+}
+
 function renderChapterVideos(chId) {
   const box = $("#chapterVideos");
   if (!box) return;
@@ -632,24 +751,32 @@ function renderChapterVideos(chId) {
   const curPage = extra ? extra.page : (store.videoPage[chId] || cv.start);
   const totalSec = cv.pages.reduce((s, p) => s + p.d, 0);
   const coreCount = cv.pages.filter(p => !p.opt).length;
+  const optCount = cv.pages.length - coreCount;
 
+  /* 整个视频区在本产品里是「选学加餐」（课堂才是主线），所以头部不再写「N 节必修」——
+   * 那是课程自己的划分，放在这里会让人以为视频是必须看完的任务。课程内的划分改叫「主课 / 拓展」。 */
   let html = `<div class="cv-head">
-    <div class="cv-title">📺 本章视频<span class="cv-meta">${coreCount} 节必修 · 约 ${Math.round(totalSec / 60)} 分钟 · ${esc(VIDEO_COURSE.title)}</span></div>
+    <div class="cv-title">📺 本章视频<span class="cv-meta">${coreCount} 节主课${optCount ? " + " + optCount + " 节拓展" : ""} · 约 ${Math.round(totalSec / 60)} 分钟</span>
+      <span class="cv-course">选学加餐 · ${esc(VIDEO_COURSE.title)}</span>${hdOn() ? '<span class="cv-hd-chip" title="高清助手在线：原生流播放中">HD</span>' : ""}</div>
     <div class="cv-actions">
+      <button class="btn small accent" id="cvTheater" type="button" title="页内大窗播放，右边同步记笔记，不用跳去 B 站">⛶ 宽屏看课</button>
       <a class="btn small" href="${bilibiliUrl(curBvid, curPage)}" target="_blank" rel="noopener">去 B 站看高清 ↗</a>
-      <button class="btn small accent" id="cvToggle" type="button">${open ? "收起视频" : "▶ 开始看"}</button>
+      <button class="btn small" id="cvToggle" type="button">${open ? "收起视频" : "▶ 开始看"}</button>
     </div>
   </div>`;
 
   if (open) {
-    html += `<div class="cv-player"><iframe src="${videoSrc(curBvid, curPage)}" scrolling="no" frameborder="no" framespacing="0" allowfullscreen="true" title="本章教学视频"></iframe></div>`;
+    if (!theater.open) {
+      html += `<div class="cv-player">${playerMarkup(curBvid, curPage, "本章教学视频")}</div>
+      <p class="cv-quality-hint">${qualityHintHtml()}</p>`;
+    }
     if (extra) {
       html += `<div class="cv-extra-note">正在播放补充视频：${esc(extra.title || "")} · <button class="linklike" id="cvBackMain" type="button">回到主课程</button></div>`;
     }
     html += `<div class="cv-playlist">` + cv.pages.map(p => {
       const active = !extra && p.p === curPage;
       return `<button class="cv-item${active ? " active" : ""}${p.opt ? " opt" : ""}" data-page="${p.p}" type="button" title="${esc(p.t)}">
-        <span class="cv-p">P${p.p}</span><span class="cv-t">${esc(p.t)}</span><span class="cv-d">${p.opt ? "选学 · " : ""}${fmtDur(p.d)}</span>
+        <span class="cv-p">P${p.p}</span><span class="cv-t">${esc(p.t)}</span><span class="cv-d">${p.opt ? "拓展 · " : ""}${fmtDur(p.d)}</span>
       </button>`;
     }).join("") + `</div>`;
     if (cv.extras && cv.extras.length) {
@@ -672,6 +799,7 @@ function renderChapterVideos(chId) {
     const ch = CHAPTERS.find(c => c.id === chId);
     if (ch) renderChapterGuide(ch);
   });
+  $("#cvTheater")?.addEventListener("click", () => openTheater(chId));
   box.querySelectorAll(".cv-item").forEach(btn => btn.addEventListener("click", () => {
     store.videoExtra[chId] = null;
     store.videoPage[chId] = Number(btn.dataset.page);
@@ -690,7 +818,137 @@ function renderChapterVideos(chId) {
     save();
     renderChapterVideos(chId);
   });
+  hydrateHdPlayers(box);
 }
+
+/* ================= 宽屏看课：页内大窗播放 + 右侧同步笔记 =================
+ * 小窗看不清、又不想跳去 B 站：点「⛶ 宽屏看课」进入页内大窗——播放器占满左侧，
+ * 右侧就是本章笔记（和章节页同一份，走同一条自动保存链路）。Esc 或右上角退出。
+ * 退出时把 iframe 置为 about:blank，立即停播，不留后台声音。 */
+function theaterState() {
+  const chId = theater.chId;
+  const cv = CHAPTER_VIDEOS[chId];
+  const extra = store.videoExtra[chId] || null;
+  const bvid = extra ? extra.bvid : VIDEO_COURSE.bvid;
+  const page = extra ? extra.page : (store.videoPage[chId] || cv.start);
+  return { cv, extra, bvid, page };
+}
+function renderTheater() {
+  const { cv, extra, bvid, page } = theaterState();
+  const ch = CHAPTERS.find(c => c.id === theater.chId);
+  $("#vtChapter").textContent = `第${ch.num}章 · ${ch.title}`;
+  const cur = extra ? null : cv.pages.find(p => p.p === page);
+  $("#vtNow").textContent = extra
+    ? `补充视频 · ${extra.title || ""}`
+    : `P${page} · ${cur ? cur.t : ""}${cur && cur.d ? " · " + fmtDur(cur.d) : ""}`;
+  const frame = $("#vtFrame"), hdBox = $("#vtHd");
+  if (hdOn()) {
+    /* 高清：原生 video；iframe 置空停播。切集时重建播放器，流地址由助手缓存秒回 */
+    frame.setAttribute("src", "about:blank");
+    frame.hidden = true;
+    hdBox.hidden = false;
+    const key = bvid + ":" + page;
+    if (hdBox.dataset.key !== key) {
+      hdBox.dataset.key = key;
+      hdBox.innerHTML = playerMarkup(bvid, page, "宽屏教学视频");
+      hydrateHdPlayers(hdBox);
+    }
+  } else {
+    hdBox.hidden = true;
+    hdBox.innerHTML = "";
+    hdBox.dataset.key = "";
+    frame.hidden = false;
+    const src = videoSrc(bvid, page);
+    if (frame.getAttribute("src") !== src) frame.setAttribute("src", src);
+  }
+  const vtHint = $("#vtQualityHint");
+  if (vtHint) vtHint.innerHTML = qualityHintHtml();
+  $("#vtBili").href = bilibiliUrl(bvid, page);   // 满画质出口：跟着当前集数走
+  let html = cv.pages.map(p => {
+    const active = !extra && p.p === page;
+    return `<button class="vt-item${active ? " active" : ""}${p.opt ? " opt" : ""}" data-page="${p.p}" type="button" title="${esc(p.t)}">
+      <span class="cv-p">P${p.p}</span><span class="cv-t">${esc(p.t)}</span><span class="cv-d">${p.opt ? "拓展 · " : ""}${fmtDur(p.d)}</span>
+    </button>`;
+  }).join("");
+  if (extra) html += `<button class="vt-item" id="vtBackMain" type="button">↩ 回到主课程</button>`;
+  if (cv.extras && cv.extras.length) {
+    html += `<div class="cv-extras-title vt-extras-title">补充视频 · 主课程没讲透的地方</div>` + cv.extras.map((ex, i) =>
+      `<button class="vt-item${extra && extra.bvid === ex.bvid && extra.page === ex.page ? " active" : ""}" data-vextra="${i}" type="button" title="${esc(ex.why || "")}">
+        <span class="cv-t">${esc(ex.title)}</span><span class="cv-d">${fmtDur(ex.d)}</span>
+      </button>`).join("");
+  }
+  const list = $("#vtList");
+  list.innerHTML = html;
+  const refresh = () => { renderTheater(); renderChapterVideos(theater.chId); };
+  list.querySelectorAll("[data-page]").forEach(btn => btn.addEventListener("click", () => {
+    store.videoExtra[theater.chId] = null;
+    store.videoPage[theater.chId] = Number(btn.dataset.page);
+    save(); refresh();
+  }));
+  list.querySelectorAll("[data-vextra]").forEach(btn => btn.addEventListener("click", () => {
+    const ex = cv.extras[Number(btn.dataset.vextra)];
+    if (!ex) return;
+    store.videoExtra[theater.chId] = { bvid: ex.bvid, page: ex.page, title: ex.title };
+    save(); refresh();
+  }));
+  $("#vtBackMain")?.addEventListener("click", () => {
+    store.videoExtra[theater.chId] = null;
+    save(); refresh();
+  });
+}
+function openTheater(chId) {
+  flushNote();
+  store.videoOpen ??= {}; store.videoPage ??= {}; store.videoExtra ??= {};
+  store.videoOpen[chId] = true;
+  save();
+  theater.open = true;
+  theater.chId = chId;
+  $("#vtNoteArea").value = $("#noteArea").value;
+  $("#vtSaveStatus").textContent = $("#saveStatus").textContent;
+  $("#videoTheater").hidden = false;
+  document.body.classList.add("vt-open");
+  renderTheater();
+  renderChapterVideos(chId);   // 小窗同步为展开态，退出宽屏后接着看
+  markToday();
+  $("#vtClose").focus();
+}
+function closeTheater() {
+  if (!theater.open) return;
+  flushNote();
+  theater.open = false;
+  $("#videoTheater").hidden = true;
+  document.body.classList.remove("vt-open");
+  $("#vtFrame").setAttribute("src", "about:blank");
+  /* 高清 video 也要立即停播，不留后台声音 */
+  const hdBox = $("#vtHd");
+  const video = hdBox.querySelector('video');
+  if (video) { video.pause(); video.removeAttribute('src'); video.load(); }
+  hdBox.replaceChildren();
+  hdBox.dataset.key = '';
+  hdBox.hidden = true;
+  renderChapterVideos(theater.chId);
+  $("#cvTheater")?.focus();
+}
+$("#vtClose").addEventListener("click", closeTheater);
+$("#vtNoteArea").addEventListener("input", () => {
+  const ta = $("#noteArea");
+  ta.value = $("#vtNoteArea").value;
+  ta.dispatchEvent(new Event("input"));   // 走主编辑区同一条防抖保存链路
+  $("#vtSaveStatus").textContent = "编辑中…";
+  $("#vtSaveStatus").classList.remove("saved");
+});
+[["#vtInsertCode", "\n```python\n\n```\n"], ["#vtInsertH2", "\n## "], ["#vtInsertList", "\n- "]].forEach(([sel, text]) => {
+  $(sel).addEventListener("click", () => {
+    const ta = $("#vtNoteArea"), s = ta.selectionStart;
+    ta.value = ta.value.slice(0, s) + text + ta.value.slice(s);
+    ta.focus();
+    ta.setSelectionRange(s + text.length, s + text.length);
+    ta.dispatchEvent(new Event("input"));
+  });
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && theater.open) closeTheater();
+});
 
 function renderChapterGuide(ch) {
   const box = $("#chapterGuide");
@@ -704,12 +962,17 @@ function renderChapterGuide(ch) {
     { label: "记笔记", done: ((store.notes && store.notes[ch.id]) || "").trim().length > 0, act: "note" }
   ];
   const currentIdx = steps.findIndex(s => !s.done);
+  /* 题量大的章（目前只有第07章 37 题）按主题拆小节，进度分节可见，点一下跳到该节第一道未通过的题 */
+  const groupsHtml = (stats.groups && stats.groups.length)
+    ? `<div class="cg-groups" aria-label="本章练习小节">` + stats.groups.map(g =>
+        `<button class="cg-group${g.passed >= g.total ? " done" : ""}" data-group-first="${g.firstId || ""}" type="button" title="跳到「${g.name}」小节第一道未通过的题">${g.name} ${g.passed}/${g.total}</button>`).join("") + `</div>`
+    : "";
   box.innerHTML = `<div class="cg-steps">` + steps.map((s, i) => {
     const cls = s.done ? "done" : (i === currentIdx ? "current" : "");
     return `<button class="cg-step ${cls}" data-act="${s.act}" type="button">
       <span class="cg-num">${s.done ? "✓" : i + 1}</span><span class="cg-label">${s.label}${s.sub ? ` <i>${s.sub}</i>` : ""}</span>
     </button>`;
-  }).join(`<span class="cg-arrow" aria-hidden="true">→</span>`) + `</div>` +
+  }).join(`<span class="cg-arrow" aria-hidden="true">→</span>`) + `</div>` + groupsHtml +
   (currentIdx >= 0
     ? `<p class="cg-next">下一步：${steps[currentIdx].label}</p>`
     : (() => {
@@ -736,6 +999,12 @@ function renderChapterGuide(ch) {
     $(".note-stage")?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
+  box.querySelectorAll(".cg-group").forEach(btn => btn.addEventListener("click", () => {
+    activateView("practice");
+    const id = btn.dataset.groupFirst;
+    if (id && window.__wbOpenExercise) window.__wbOpenExercise(id);
+  }));
+
   box.querySelectorAll(".cg-step").forEach(btn => btn.addEventListener("click", () => {
     const act = btn.dataset.act;
     if (act === "lesson") {
@@ -759,10 +1028,12 @@ function renderChapterGuide(ch) {
   }));
 }
 
-/* 练习通关时刷新本章指南的「做练习」状态 */
+/* 练习通关 / 课堂跑完一步时：刷新本章指南的「做练习」状态，顺带让今日目标和首页建议跟上 */
 window.addEventListener("wb-progress", () => {
   const ch = CHAPTERS.find(c => c.id === curChapter);
   if (ch && $("#chapterGuide")) renderChapterGuide(ch);
+  if (typeof updateDailyGoalsDisplay === "function") updateDailyGoalsDisplay();
+  if (typeof updateDashboard === "function") updateDashboard();
 });
 
 /* ================= 学习路线 ================= */
@@ -1271,6 +1542,12 @@ document.addEventListener("DOMContentLoaded", () => {
   checkDailyCheckIn();
   // 练习与复习使用独立存储，模块加载后再检查一次相关成就。
   setTimeout(checkAchievements, 1000);
+  // 高清助手探测：在线则把视频区切到原生高清流；离线零副作用（照旧嵌入）。
+  if (window.HD) HD.probe().then(on => {
+    if (!on) return;
+    renderChapterVideos(curChapter);
+    if (theater.open) renderTheater();
+  });
 });
 
 
@@ -1294,9 +1571,9 @@ const QUICK_TIPS = [
   },
   {
     id: "use_pomodoro",
-    target: '[data-view="pomodoro"]',
+    target: "#tabMoreBtn",
     title: "试试番茄钟",
-    content: "25分钟专注学习，5分钟休息，科学高效",
+    content: "在顶栏「更多 ▾」里：25分钟专注学习，5分钟休息，科学高效",
     position: "bottom",
     show: () => {
       const totalPomos = Object.values(store.pomo || {}).reduce((sum, day) => sum + (day.count || 0), 0);
@@ -1305,9 +1582,9 @@ const QUICK_TIPS = [
   },
   {
     id: "check_achievements",
-    target: '[data-view="achieve"]',
+    target: "#tabMoreBtn",
     title: "查看成就墙",
-    content: "看看你已经解锁了哪些成就，还有哪些待完成",
+    content: "在顶栏「更多 ▾」里：看看你已经解锁了哪些成就，还有哪些待完成",
     position: "bottom",
     show: () => (store.xp || 0) >= 30
   }

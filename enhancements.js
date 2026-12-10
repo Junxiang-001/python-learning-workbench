@@ -1,4 +1,4 @@
-﻿/* ================= 工作台增强功能 ================= */
+/* ================= 工作台增强功能 ================= */
 
 // ===== 深色模式切换 =====
 function initDarkMode() {
@@ -19,6 +19,24 @@ function initDarkMode() {
     applyTheme(isDark);
     localStorage.setItem('darkMode', String(isDark));
     initLearningChart();
+  });
+}
+
+// ===== 大字模式（顶栏「更多」里的开关）：正文和代码各放大一档，给孩子和长辈看 =====
+// 字号本身定义在 theme.css 的 --fs-read / --fs-code / --fs-note，body.big-text 只是换一组值。
+function initBigText() {
+  const toggle = document.getElementById('bigTextToggle');
+  const apply = on => {
+    document.body.classList.toggle('big-text', on);
+    if (toggle) toggle.checked = on;
+  };
+  apply(!!store.bigText);
+  if (!toggle) return;
+  toggle.addEventListener('change', () => {
+    store.bigText = toggle.checked;
+    save();
+    apply(toggle.checked);
+    toast(toggle.checked ? '已开启大字模式' : '已恢复标准字号');
   });
 }
 
@@ -130,17 +148,28 @@ function getLast30Days() {
 }
 
 // ===== 每日目标系统 =====
+/* 「完成课堂」按步数算，不按整章算：一章有 3–6 步，对初学者「今天学完一整章」太大，
+ * 写成目标只会天天亮红。一天在课堂里跑 3 步（读一读 → 猜一猜 → 运行看看）约 15 分钟，够得着。
+ * 步数由 lesson.js 在每一步「首次运行」时记进 store.lessonStepsLog = { "YYYY-MM-DD": n }。 */
 function initDailyGoals() {
-  if (!store.dailyGoals) {
-    store.dailyGoals = {
-      studyMinutes: 25,  // 默认目标：25分钟
-      completeChapters: 1,  // 默认目标：完成1章
-      writeNotes: 1  // 默认目标：写1篇笔记
-    };
+  ensureDailyGoals();
+  updateDailyGoalsDisplay();
+}
+
+/* 目标数据可能还没初始化（initDailyGoals 只在进入首页时跑；而课堂数、笔记数一变就会刷新目标条）。
+ * 任何读 store.dailyGoals 的地方先过这里，拿到的一定是带齐三个字段的对象。 */
+function ensureDailyGoals() {
+  if (!store.dailyGoals || typeof store.dailyGoals !== 'object') {
+    store.dailyGoals = { studyMinutes: 25, lessonSteps: 3, writeNotes: 1 };
     save();
   }
-  
-  updateDailyGoalsDisplay();
+  // 老用户的目标还是 completeChapters（按整章算）：换成按步算
+  if (store.dailyGoals.lessonSteps === undefined) {
+    store.dailyGoals.lessonSteps = 3;
+    delete store.dailyGoals.completeChapters;
+    save();
+  }
+  return store.dailyGoals;
 }
 
 function updateDailyGoalsDisplay() {
@@ -149,10 +178,11 @@ function updateDailyGoalsDisplay() {
   
   const today = todayStr();
   const todayMinutes = getLearningDataForDay(today);
-  const todayChapters = getTodayCompletedChapters();
+  const todaySteps = getTodayLessonSteps();
   const todayNotes = getTodayNotes();
   
-  const goals = store.dailyGoals;
+  const goals = ensureDailyGoals();
+  const stepGoal = Number(goals.lessonSteps) > 0 ? Number(goals.lessonSteps) : 3;
   
   const html = `
     <div class="daily-goal">
@@ -168,14 +198,14 @@ function updateDailyGoalsDisplay() {
       </div>
     </div>
     <div class="daily-goal">
-      <div class="goal-icon">📚</div>
+      <div class="goal-icon">📖</div>
       <div class="goal-info">
-        <div class="goal-name">完成章节</div>
+        <div class="goal-name">完成课堂</div>
         <div class="goal-progress">
           <div class="goal-bar">
-            <div class="goal-fill" style="width: ${Math.min(100, (todayChapters / goals.completeChapters) * 100)}%"></div>
+            <div class="goal-fill" style="width: ${Math.min(100, (todaySteps / stepGoal) * 100)}%"></div>
           </div>
-          <div class="goal-text">${todayChapters} / ${goals.completeChapters} 章</div>
+          <div class="goal-text">${todaySteps} / ${stepGoal} 步</div>
         </div>
       </div>
     </div>
@@ -194,6 +224,14 @@ function updateDailyGoalsDisplay() {
   `;
   
   container.innerHTML = html;
+}
+
+/* 今天在课堂里「首次」运行了多少步（同一步反复运行只算一次，见 lesson.js） */
+function getTodayLessonSteps() {
+  const log = store.lessonStepsLog;
+  if (!log || typeof log !== 'object') return 0;
+  const n = Number(log[todayStr()]);
+  return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
 function getTodayCompletedChapters() {
@@ -394,6 +432,7 @@ function initEnhancedStats() {
 // ===== 初始化所有增强功能 =====
 function initAllEnhancements() {
   initDarkMode();
+  initBigText();
   initKeyboardShortcuts();
   initStudyReminder();
   

@@ -1266,6 +1266,189 @@ body.dark-mode #rvBackText code { background: rgba(0, 0, 0, .32); }
   .t-go { grid-column: 2; justify-self: start; padding-left: 0; }
 }
 
+/* ============================================================
+   12. 评审修正：可读性 · 导航「更多」 · 记忆包头 · 章节页三栏宽度
+   这一节在文件最末，同等特异性下覆盖前面的同名规则。
+   ============================================================ */
+
+/* ---------- 12.1 字号三档 ---------- */
+/* --fs-read：要逐句读的正文（课堂讲解、题目、答案、报错原因）
+ * --fs-code：代码（课堂代码、回放、编辑器、输出）
+ * --fs-note：标签、说明、元信息
+ * 改前：课堂讲解 14px、代码 13px、题目正文 12.5px、报错原因 13px——对初学者太小。
+ * 大字模式（顶栏「更多」里的开关，body.big-text）三档各放大一档。 */
+:root { --fs-read: 16px; --fs-code: 15px; --fs-note: 13.5px; }
+body.big-text { --fs-read: 18px; --fs-code: 16.5px; --fs-note: 15px; }
+@media (max-width: 1399px) {
+  :root { --fs-code: 14.5px; }        /* 1280–1399 的窗口里主栏只有 630–720px，代码再大会频繁横向滚动 */
+  body.big-text { --fs-code: 16px; }
+}
+
+/* 互动课堂 */
+.cl-title { font-size: calc(var(--fs-read) + 1px); }
+.cl-intro, .cl-say { font-size: var(--fs-read); }
+.cl-say { line-height: 1.8; }
+.cl-step-title { font-size: calc(var(--fs-read) + 3px); }
+.cl-ask-q, .cl-watch { font-size: var(--fs-read); }
+.cl-watch { line-height: 1.75; }
+.cl-code, .replay-code, .replay-out { font-size: var(--fs-code); line-height: 1.8; }
+.cl-meta, .cl-run-hint, .cl-ask-fb, .replay-sub { font-size: var(--fs-note); line-height: 1.65; }
+.cl-opt { font-size: var(--fs-note); padding: 8px 16px; }
+.cl-dot { width: 32px; height: 32px; font-size: 13px; }   /* 步骤圆点也是点击目标，放大一点 */
+
+/* 练习场（回放区 .replay-* 与课堂共用，上面已改） */
+.ex-item-title, .task-concept, .res-col-head, .res-head strong { font-size: var(--fs-note); }
+.task-brief h4 { font-size: var(--fs-note); }
+.task-brief p { font-size: var(--fs-read); line-height: 1.75; }
+#exerciseCode { font-size: var(--fs-code); line-height: 1.75; }
+.hint-box, .res-note, .tcase, .err-hint, .err-type { font-size: var(--fs-note); line-height: 1.65; }
+.tcase code { font-size: .92em; }
+.err-code, .res-out { font-size: var(--fs-code); line-height: 1.7; }
+.err-msg { font-size: var(--fs-read); line-height: 1.7; }
+.run-hint, .res-sub, .editor-bar > span { font-size: 12.5px; }
+
+/* 复习 */
+.rv-question { font-size: calc(var(--fs-read) + 3px); }
+#rvAnswer { font-size: var(--fs-read); line-height: 1.7; }
+#rvBackText { font-size: var(--fs-read); line-height: 1.8; }
+.rv-back-label, .rv-grades button { font-size: var(--fs-note); }
+
+/* 章节页右栏：记忆包 / 视频 / 笔记 */
+.mp-card h4 { font-size: var(--fs-note); }
+.mp-card p { font-size: var(--fs-read); line-height: 1.75; }
+.cv-meta, .cv-hint, .cv-course, .cv-extras-title { font-size: var(--fs-note); font-weight: 400; }
+.cv-item { font-size: var(--fs-note); }
+.cv-p, .cv-d, .cv-extra-info span { font-size: 12.5px; }
+.cv-extra-info b { font-size: var(--fs-note); }
+#noteArea { font-size: var(--fs-code); line-height: 1.8; }
+.note-preview, .note-preview .md { font-size: var(--fs-read); }
+.note-foot { font-size: var(--fs-note); }
+.cg-step, .cg-next { font-size: var(--fs-note); }
+
+/* 首页 / 速查表 / 环境指南 / 学习路线 / 资源导航 / 方法：这些都是要读的文字 */
+.view-desc, .t-label, .stage-goal, .check-item, .env-card p, .link-row, .method-item p { font-size: var(--fs-read); }
+.suggestion-desc, .t-sub, .t-go, .contract-hint, .today-note, .motivation-text, .cheat-tip, .link-row span { font-size: var(--fs-note); }
+.method-item p, .env-card p { line-height: 1.75; }
+@media (max-width: 719px) {
+  /* 手机上输入区不小于 16px，iOS 聚焦时才不会把整个页面放大（必须排在上面几条同特异性规则之后） */
+  #exerciseCode, #noteArea, #rvAnswer { font-size: max(16px, var(--fs-read)); }
+}
+
+@media (min-width: 721px) {
+  .tabs > .tab { font-size: 14.5px; }   /* 主入口只剩 5 个，放得下 */
+}
+
+/* ---------- 12.2 导航「更多」下拉 ---------- */
+/* 12 个页签在 1280–1536 的窗口里会把顶栏挤成横向滚动条，后 8 个永远看不见。
+ * 现在 .tabs 里只有 4 个学习入口 +「更多」；其余 8 个仍是 .tab[data-view]，挂在这个菜单里。
+ * 菜单是 .topbar（sticky，即定位祖先）的绝对定位子元素，top:100% 贴在顶栏下沿；
+ * 横向位置由 app.js 的 positionMoreMenu 按「更多」按钮对齐。 */
+.tab-more-btn { display: inline-flex; align-items: center; gap: 5px; }
+.tab-more-btn .tm-caret { display: inline-block; font-size: 11px; line-height: 1; transition: transform .16s ease; }
+.tab-more-btn.open { background: var(--code-bg); border-radius: 8px 8px 0 0; }
+.tab-more-btn.open .tm-caret { transform: rotate(180deg); }
+.tab-more-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 1;
+  width: max-content;
+  min-width: 316px;
+  max-width: min(560px, calc(100vw - 32px));
+  margin-top: 6px;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 18px 40px -18px rgba(15, 23, 42, .35), 0 2px 8px rgba(15, 23, 42, .08);
+}
+.tab-more-menu[hidden] { display: none; }
+.tab-more-menu .tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: var(--fs-note);
+  font-weight: 500;
+  text-align: left;
+}
+.tab-more-menu .tab:hover { background: var(--code-bg); color: var(--ink); }
+.tab-more-menu .tab.active { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.tab-more-menu .tab::after { display: none; }   /* 下划线式选中态放进菜单里不合适 */
+.tm-icon { flex: none; width: 20px; text-align: center; font-size: 15px; }
+.tab-more-sep { grid-column: 1 / -1; height: 1px; margin: 6px 4px; background: var(--line); }
+.tab-more-setting {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: var(--fs-note);
+  color: var(--ink-2);
+  cursor: pointer;
+  user-select: none;
+}
+.tab-more-setting:hover { background: var(--code-bg); color: var(--ink); }
+.tab-more-setting input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+@media (max-width: 720px) {
+  .tab-more-menu {
+    left: 12px !important;             /* 窄屏整行铺满；盖掉 app.js 写的行内 left（app.js 在 ≤720 也会清掉它） */
+    right: 12px;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    margin-top: 0;
+  }
+}
+
+/* ---------- 12.3 记忆包头 ---------- */
+/* 改前三段（标题 · 副题 · NEW 未读 · 拆开看看）挤在一行：右栏放不下时「NEW 未读」折成两行盖到「拆开看看」上。
+ * 现在固定两行：标题 + 小标，副题单独一行；右侧按钮不换行、不收缩。 */
+.mp-toggle { flex-wrap: nowrap; gap: 10px; }
+.mp-toggle .mp-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.mp-toggle .mp-title { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-read); white-space: nowrap; }
+.mp-toggle .mp-sub { font-size: var(--fs-note); font-weight: 500; white-space: nowrap; opacity: .9; }
+.mp-toggle .mp-caret { margin-left: auto; flex: none; white-space: nowrap; font-size: var(--fs-note); font-weight: 500; }
+.mp-flag {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 17px;
+  letter-spacing: .02em;
+  color: #fff;
+  background: var(--accent-3);
+}
+.mp-flag.read { font-weight: 600; letter-spacing: 0; color: var(--accent-3); background: transparent; border: 1px solid currentColor; }
+
+/* ---------- 12.4 视频卡头部 ---------- */
+/* 整个视频区在本产品里是「选学加餐」，头部不再出现「N 节必修」。课程自己的划分叫主课 / 拓展。 */
+.cv-title { gap: 3px; }
+.cv-course { color: var(--ink-3); }
+
+/* ---------- 12.5 章节页三栏宽度 ---------- */
+/* 评审实测 1366×768 下主栏内容宽 650px，放不下 40 字以上的代码行。
+ * 右栏 400 → 352、舞台左右内边距 28 → 20：1366 下主栏 714px，1536 下 876px。
+ * 章节树保持 260（章节标题最长 16 字，再窄就两行起步）。三栏只在 ≥1200px 启用（见 style.css 的堆叠断点）。
+ * 宽屏下课堂卡居中最宽 880，标题行和步骤条若仍撑满舞台，就会一个贴左沿、一个贴右沿（1920 实测：
+ * 标题 x≈280、「本章已学完」x≈1500，卡片却在 450–1330），所以把它们收进同一列：880 + 两侧 20 内边距 = 920。 */
+@media (min-width: 1200px) {
+  .note-side { width: 352px; }
+  .note-stage .note-head, .note-stage .ch-guide { padding-left: 20px; padding-right: 20px; width: 100%; max-width: 920px; margin-left: auto; margin-right: auto; }
+  .stage-scroll { padding-left: 20px; padding-right: 20px; }
+  #chapterLesson { max-width: 880px; }
+}
+@media (min-width: 1600px) {
+  .note-side { width: 400px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important;

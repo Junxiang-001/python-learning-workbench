@@ -16,6 +16,9 @@ Desktop.ini
 *.tmp
 __pycache__/
 
+# 高清助手的账号凭据（SESSDATA）：只存本机，绝不提交
+tools/hd-cookie.txt
+
 # research/ 调研区：默认忽略，仅保留可复现的源数据与脚本
 # （排除包管理缓存、第三方 App 抓取 bundle、渲染快照等非项目源码）
 research/*
@@ -29,3 +32,4 @@ research/*
 !research/*.mjs
 !research/probe-limits*.cjs
 !research/check-bank.js
+!research/2026-11-26-bilibili-hd.md

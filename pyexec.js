@@ -18,15 +18,16 @@
      错误
      ============================================================ */
   class PyError extends Error {
-    constructor(type, message, line) {
+    constructor(type, message, line, hint) {
       super(message);
       this.name = "PyError";
       this.pyType = type;
       this.line = line || 0;
+      this.hint = hint || "";   // 针对这一处的具体修法；没有就用 TYPE_HINTS 的通用提示
     }
   }
-  function raise(type, message, line) {
-    throw new PyError(type, message, line);
+  function raise(type, message, line, hint) {
+    throw new PyError(type, message, line, hint);
   }
 
   /* ============================================================
@@ -644,7 +645,22 @@
     }
 
     parseBlock() {
-      this.expect("OP", ":", "这一行的末尾要有一个英文冒号 :");
+      /* 冒号属于「语句头」那一行（if x > 1:）。报错行取语句头的最后一行，而不是下一个 token 所在行：
+       * 否则「if x > 1 ↵ print("big")」这种漏冒号的代码，错误会指向下面的 print，孩子会去改 print。
+       * this.line 是最后一个已消费 token 的行，正好就是语句头末行。 */
+      const headLine = this.line;
+      if (!this.at("OP", ":")) {
+        /* 「程序读到哪才发现」要看下一个真正的语句（换行符之后那个 token）：换行符 token 的行号
+         * 是它下一行（词法器先 line++ 再压入），空行还会让它指到一个空白行上，拿它说事只会误导。 */
+        const got = this.peek();
+        const nxt = got && got.t === "NEWLINE" ? this.peek(1) : got;
+        const found = nxt && nxt.t !== "EOF" && nxt.line > headLine
+          ? `程序读到了第 ${nxt.line} 行才发现不对，但要改的是上面这一行。` : "";
+        raise("SyntaxError", "这一行的末尾要有一个英文冒号 :", headLine,
+          "Python 用冒号表示「下面缩进的那几行归它管」。在这一行最后一个字后面补一个英文冒号 :（不是中文的 ：），" +
+          "再按回车，下一行缩进 4 个空格。" + found);
+      }
+      this.next();
       if (this.eat("NEWLINE")) {
         if (!this.at("INDENT")) {
           raise("IndentationError", "冒号后面这一块要有缩进（一般是 4 个空格）。Python 靠缩进判断「哪些行属于这个 if/for/def」。", this.line);
@@ -2199,7 +2215,7 @@
       execBlock(ast, root);
     } catch (e) {
       if (e instanceof PyError) {
-        error = { type: e.pyType, message: e.message, line: e.line || 0, hint: TYPE_HINTS[e.pyType] || "" };
+        error = { type: e.pyType, message: e.message, line: e.line || 0, hint: e.hint || TYPE_HINTS[e.pyType] || "" };
       } else if (e instanceof ReturnSig) {
         error = { type: "SyntaxError", message: "return 只能写在函数里面。", line: 0, hint: TYPE_HINTS.SyntaxError };
       } else if (e instanceof BreakSig || e instanceof ContinueSig) {

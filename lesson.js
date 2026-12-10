@@ -1,5 +1,6 @@
-/* 互动课堂引擎（Algo Lab 式逐步交互）
- * 每章 3–6 步：读讲解 → 看代码 → 先猜一猜 → 运行看看（逐行高亮+输出同步揭示）→ 观察点 → 下一步。
+/* 互动课堂引擎（Algo Lab 式逐步交互 + PRIMM 微任务）
+ * 每章 3–6 步：读讲解 → 看代码 → 先猜一猜 → 运行看看（逐行高亮+输出同步揭示）→ 观察点 → 改一改再跑 → 下一步。
+ * 回放直接点亮上方阅读区的那份代码（不复制第二份）；「改一改再跑」让看懂变成改得动。
  * 复习不依赖视频：跑过的步骤再次打开直接呈现代码+完整输出+观察点。
  * 数据：data-lessons.js（生成文件，node tools/build-lessons.js 重建，node tools/check-lessons.cjs 校验）。
  * 依赖 app.js 的 $ / esc / store / save / addXP / markToday / toast / activateView
@@ -21,6 +22,15 @@
 
   function lessonOf(chId) { return has() ? (LESSONS[chId] || null) : null; }
 
+  /* 今日目标「完成课堂 N 步」的数据源：store.lessonStepsLog = { "YYYY-MM-DD": 当天首次运行的步数 }。
+   * 同一步反复运行只算一次（调用点已判断 firstRun）。enhancements.js 的 getTodayLessonSteps 读它。 */
+  function countStepToday() {
+    if (typeof todayStr !== "function") return;
+    if (!store.lessonStepsLog || typeof store.lessonStepsLog !== "object") store.lessonStepsLog = {};
+    const t = todayStr();
+    store.lessonStepsLog[t] = (Number(store.lessonStepsLog[t]) || 0) + 1;
+  }
+
   function renderLesson(chId) {
     const box = document.getElementById("chapterLesson");
     if (!box) return;
@@ -37,7 +47,7 @@
     const doneAll = !!store.lessonDone[chId];
 
     const dots = L.steps.map((st, i) =>
-      `<button class="cl-dot${i === idx ? " current" : ""}${ranMap[i] ? " ran" : ""}" data-step="${i}" type="button"
+      `<button class="cl-dot${i === idx ? " current" : ""}${ranMap[i] ? " ran" : ""}${store.lessonTry?.[chId]?.[i] ? " tried" : ""}" data-step="${i}" type="button"
         title="第${i + 1}步：${esc(st.t)}" aria-label="跳到第${i + 1}步：${esc(st.t)}">${ranMap[i] && i !== idx ? "✓" : i + 1}</button>`
     ).join("");
 
@@ -59,7 +69,7 @@
     box.innerHTML = `
       <div class="cl-head">
         <div class="cl-title">📖 本章互动课堂${doneAll ? ' <span class="cl-done-chip">✓ 已完成</span>' : ""}
-          <span class="cl-meta">第 ${idx + 1} / ${N} 步 · 读一读 → 猜一猜 → 运行看看，代码会一步步亮给你看</span>
+          <span class="cl-meta">第 ${idx + 1} / ${N} 步 · 读一读 → 猜一猜 → 运行看看 → 改一改，代码会一步步亮给你看</span>
         </div>
         <div class="cl-dots" role="tablist" aria-label="课堂步骤">${dots}</div>
       </div>
@@ -71,9 +81,20 @@
         ${askHtml}
         <div class="cl-actions">
           <button class="btn accent" id="clRun" type="button">${alreadyRun ? "↺ 再运行一次" : "▶ 运行看看"}</button>
-          <span class="cl-run-hint">真实解释器执行 · 代码高亮与输出同步</span>
+          <button class="btn" id="clTry" type="button" aria-expanded="false">✏️ 改一改再跑</button>
+          <span class="cl-run-hint">真实解释器执行 · 先猜再跑，看懂了就改一改</span>
         </div>
         <div class="cl-result"${alreadyRun ? "" : " hidden"}></div>
+        <div class="cl-try" id="clTryPanel" hidden>
+          <p class="cl-try-task">✏️ <b>改一改：</b>${esc(s.try || "试着改一个数字或一个词，再运行，看输出有什么变化。")}</p>
+          <textarea id="clTryCode" class="cl-try-code" spellcheck="false" aria-label="改一改：可编辑的代码"></textarea>
+          <div class="cl-try-bar">
+            <button class="btn small accent" id="clTryRun" type="button">运行 ▶</button>
+            <button class="btn small" id="clTryReset" type="button">还原代码</button>
+            <span class="cl-try-hint">改坏了没关系，报错有中文解释${s.inputs ? " · 输入沿用本课示例" : ""}</span>
+          </div>
+          <pre class="cl-try-out" id="clTryOut" hidden></pre>
+        </div>
         <div class="cl-nav">
           <button class="btn small" id="clPrev" type="button"${idx === 0 ? " disabled" : ""}>← 上一步</button>
           ${nextBtn}
@@ -82,28 +103,25 @@
 
     const result = box.querySelector(".cl-result");
 
-    /* 运行 + 自动回放（三重同步：行高亮 / 输出揭示 / 顺序动画） */
+    /* 运行 + 自动回放（三重同步：行高亮 / 输出揭示 / 顺序动画）。
+     * 高亮直接落在上方阅读区的代码上——读、猜、跑、看都在同一份代码上，不复制第二份。 */
     function showResult(tr, animate) {
-      const lines = String(s.code).split("\n");
       result.hidden = false;
       result.innerHTML = `
         <div class="replay-bar">
           <button class="btn small" id="clReplayBtn" type="button">${animate ? "⏩ 跳过动画" : "↺ 回放执行"}</button>
           <span class="replay-sub" title="真实执行轨迹：解释器真的执行到的每一条语句，按先后顺序高亮">${esc(replayStepLabel(tr.trace ? tr.trace.length : 0))}</span>
         </div>
-        <div class="replay">
-          <div class="replay-code">` + lines.map(l => `<span class="rl">${esc(l) || " "}</span>`).join("") + `</div>
-          <pre class="replay-out"></pre>
-        </div>
+        <pre class="replay-out"></pre>
         <p class="cl-watch"${animate ? " hidden" : ""}>👀 ${esc(s.watch)}</p>`;
-      const spans = result.querySelectorAll(".replay-code .rl");
+      const spans = box.querySelectorAll(".cl-code .cl-line");
       const outEl = result.querySelector(".replay-out");
       const watchEl = result.querySelector(".cl-watch");
       const rbtn = result.querySelector("#clReplayBtn");
       const fullOut = String(tr.raw || "").replace(/\n$/, "");
       const finish = () => {
         stopReplay();
-        replayClear(result);
+        replayClear(box, ".cl-line.hl");
         outEl.textContent = fullOut;
         watchEl.hidden = false;
         rbtn.textContent = "↺ 回放执行";
@@ -112,7 +130,7 @@
         stopReplay();
         const ev = tr.trace || [];
         if (!ev.length) { finish(); return; }
-        replayClear(result);
+        replayClear(box, ".cl-line.hl");
         outEl.textContent = "";
         watchEl.hidden = true;
         const stride = ev.length > 400 ? Math.ceil(ev.length / 400) : 1;
@@ -137,12 +155,13 @@
       const tr = PyExec.run(s.code, { inputs: s.inputs || [], trace: true });
       if (!tr.ok) {
         result.hidden = false;
-        result.innerHTML = `<p class="cl-watch">这一步的代码跑出了 ${esc(tr.error.type)}：${esc(tr.error.message)}（请反馈给维护者）</p>`;
+        result.innerHTML = `<p class="cl-watch">这一步的代码跑出了 ${esc(tr.error.type)}：${esc(tr.error.message)}（这是平台内容的问题，不是你的错——先跳到下一步试试）</p>`;
         return;
       }
       const firstRun = !ranMap[idx];
       ranMap[idx] = true;
       store.lessonRun[chId] = ranMap;
+      if (firstRun) countStepToday();   // 今日目标「完成课堂 N 步」的数据源
       markToday(); save();
       if (firstRun && typeof addXP === "function") addXP(2, "课堂里运行了一步代码");
       const reduceMotion = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -159,6 +178,55 @@
       const tr = PyExec.run(s.code, { inputs: s.inputs || [], trace: true });
       if (tr.ok) showResult(tr, false);
     }
+
+    /* 改一改再跑（PRIMM 的 Modify 阶段）：看懂不是终点，改得动才是。
+     * 编辑过的代码按步保存；第一次改跑成功 +1 XP（鼓励动手，重复跑不刷分）。 */
+    store.lessonTry ??= {};      // { chId: { 步下标: true } }
+    store.lessonTryCode ??= {};  // { chId: { 步下标: 改过的代码 } }
+    const tryPanel = box.querySelector("#clTryPanel");
+    const tryBtn = box.querySelector("#clTry");
+    const tryCode = box.querySelector("#clTryCode");
+    const tryOut = box.querySelector("#clTryOut");
+    const savedTry = store.lessonTryCode[chId] ? store.lessonTryCode[chId][idx] : undefined;
+    tryCode.value = savedTry !== undefined ? savedTry : s.code;
+    tryBtn.addEventListener("click", () => {
+      tryPanel.hidden = !tryPanel.hidden;
+      tryBtn.setAttribute("aria-expanded", String(!tryPanel.hidden));
+      tryBtn.textContent = tryPanel.hidden ? "✏️ 改一改再跑" : "✏️ 收起修改";
+      if (!tryPanel.hidden) tryCode.focus();
+    });
+    tryCode.addEventListener("input", () => {
+      store.lessonTryCode[chId] ??= {};
+      store.lessonTryCode[chId][idx] = tryCode.value;
+      save();
+    });
+    box.querySelector("#clTryReset").addEventListener("click", () => {
+      tryCode.value = s.code;
+      if (store.lessonTryCode[chId]) delete store.lessonTryCode[chId][idx];
+      save();
+      tryOut.hidden = true;
+      tryCode.focus();
+    });
+    box.querySelector("#clTryRun").addEventListener("click", () => {
+      if (typeof PyExec === "undefined") { toast("解释器还没加载好，稍等一下再点"); return; }
+      const r = PyExec.run(tryCode.value, { inputs: s.inputs || [] });
+      tryOut.hidden = false;
+      if (r.ok) {
+        tryOut.className = "cl-try-out ok";
+        tryOut.textContent = String(r.raw || r.stdout || "（没有输出）").replace(/\n$/, "") + "\n✓ 改得能跑！这段代码现在是你的了。";
+        store.lessonTry[chId] ??= {};
+        if (!store.lessonTry[chId][idx]) {
+          store.lessonTry[chId][idx] = true;
+          save(); markToday();
+          if (typeof addXP === "function") addXP(1, "动手改代码跑了一遍");
+          box.querySelector(`.cl-dot[data-step="${idx}"]`)?.classList.add("tried");
+        }
+      } else {
+        const e = r.error;
+        tryOut.className = "cl-try-out err";
+        tryOut.textContent = `第 ${e.line} 行 · ${e.type}: ${e.message}` + (e.hint ? `\n💡 ${e.hint}` : "") + "\n改坏了没关系——对照上面的原版，看看哪里不一样。";
+      }
+    });
 
     /* 预测问答：猜对猜错都鼓励，运行永远可用 */
     box.querySelectorAll(".cl-opt").forEach(btn => btn.addEventListener("click", () => {

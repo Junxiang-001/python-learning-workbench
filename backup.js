@@ -17,9 +17,9 @@
   ]);
   const MAIN_OBJECTS = [
     "notes", "done", "doneDates", "noteDates", "noteRewards", "path", "pomo", "collapsed",
-    "mpOpen", "mpSeen", "achievements", "dailyGoals"
+    "mpOpen", "mpSeen", "achievements", "dailyGoals", "lessonStepsLog"
   ];
-  const MAIN_BOOLEANS = ["welcomeSeen", "skipTips", "soundEnabled", "mapInit"];
+  const MAIN_BOOLEANS = ["welcomeSeen", "skipTips", "soundEnabled", "mapInit", "bigText"];
   const KNOWN_MAIN_KEYS = new Set([...MAIN_OBJECTS, ...MAIN_BOOLEANS,
     "days", "shownTips", "pomoCfg", "xp", "dailyGoals", "contract"]);
 

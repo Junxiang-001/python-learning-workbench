@@ -15,9 +15,9 @@ const CHAPTERS = [
   { id: "ch11", num: "11", title: "异常·模块·包", topics: "try-except · 异常传递 · 模块导入 · __name__ · pip · 包", template: "## 常见异常类型\n\n## try 完整结构\n```python\ntry:\n    pass\nexcept:\n    pass\nelse:\n    pass\nfinally:\n    pass\n```\n\n## pip 命令备忘\n" },
   { id: "ch12", num: "12", title: "面向对象基础", topics: "类与对象 · __init__ · self · 属性方法 · 封装", template: "## 类 vs 对象的理解\n\n## 练习：设计一个学生类\n```python\n\n```\n" },
   { id: "ch13", num: "13", title: "面向对象进阶", topics: "继承 · 重写 · 多态 · 类属性 · 类方法静态方法 · 魔术方法", template: "## 三大特性：封装 / 继承 / 多态\n\n## 练习\n```python\n\n```\n" },
-  { id: "ch14", num: "14", title: "高阶技巧与闭包装饰器", topics: "闭包 · 装饰器 · 单例模式 · 工厂模式 · 多线程入门", template: "## 装饰器的理解\n\n## 练习：计时装饰器\n```python\n\n```\n" },
-  { id: "ch15", num: "15", title: "正则表达式", topics: "re 模块 · 元字符 · match/search/findall · 分组提取", template: "## 常用元字符\n| 符号 | 含义 |\n| --- | --- |\n| \\d |  |\n| \\w |  |\n| . |  |\n| * |  |\n| + |  |\n\n## 练习：提取手机号\n```python\n\n```\n" },
-  { id: "ch16", num: "16", title: "数据库 SQL 入门", topics: "MySQL/SQLite · DDL · DML · 查询 · 聚合分组 · Python 操作数据库", template: "## SQL 常用语句\n```sql\n\n```\n\n## Python 连接数据库\n```python\n\n```\n" },
+  { id: "ch14", num: "14", title: "高阶技巧与闭包装饰器", topics: "闭包 · 装饰器 · 单例模式 · 工厂模式 · 多线程入门", opt: true, template: "## 装饰器的理解\n\n## 练习：计时装饰器\n```python\n\n```\n" },
+  { id: "ch15", num: "15", title: "正则表达式", topics: "re 模块 · 元字符 · match/search/findall · 分组提取", opt: true, template: "## 常用元字符\n| 符号 | 含义 |\n| --- | --- |\n| \\d |  |\n| \\w |  |\n| . |  |\n| * |  |\n| + |  |\n\n## 练习：提取手机号\n```python\n\n```\n" },
+  { id: "ch16", num: "16", title: "数据库 SQL 入门", topics: "MySQL/SQLite · DDL · DML · 查询 · 聚合分组 · Python 操作数据库", opt: true, template: "## SQL 常用语句\n```sql\n\n```\n\n## Python 连接数据库\n```python\n\n```\n" },
   { id: "ch17", num: "17", title: "数据可视化案例", topics: "pyecharts · JSON · 折线图 · 地图 · 动态柱状图", template: "## JSON 处理\n```python\n\n```\n\n## 可视化案例记录\n" },
   { id: "ch18", num: "18", title: "综合实战项目", topics: "整合全部知识 · 项目结构 · 调试技巧", template: "## 项目思路\n\n## 模块拆分\n\n## 遇到的问题与解决\n" },
 ];
