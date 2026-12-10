@@ -200,10 +200,18 @@
   class PyTuple { constructor(items) { this.items = items; } }
 
   /* bytes：真的按字节存，不是「长得像的字符串」。
-   * data 是 Uint8Array，repr 走 Python 的 b'...' 写法。 */
+   * data 是 Uint8Array，repr 走 Python 的 b'...' 写法。
+   * 字面量里 \xNN 转义出来的字节必须原样保留（b"\xff" 就是 [255]），
+   * 所以字面量走 fromRaw（按 Latin-1 一一映射），不经过 UTF-8 编码。 */
   class PyBytes {
     constructor(data) { this.data = data instanceof Uint8Array ? data : new Uint8Array(data); }
     static fromText(s) { return new PyBytes(new TextEncoder().encode(s)); }
+    /* 字面量：字符串里的每个 UTF-16 码元就是一个字节（词法器保证它们都 <= 0xFF） */
+    static fromRaw(s) {
+      const out = new Uint8Array(s.length);
+      for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i) & 0xff;
+      return new PyBytes(out);
+    }
     toText() { return new TextDecoder("utf-8", { fatal: false }).decode(this.data); }
   }
   function bytesEqual(a, b) {
@@ -229,19 +237,26 @@
     for (let i = 0; i < n; i++) out.set(a.data, i * a.data.length);
     return new PyBytes(out);
   }
-  /* repr(b'...')：可打印字符原样，其余按 \xNN 转义 */
+  /* repr(b'...')：可打印 ASCII 原样，其余按 \xNN 转义。
+   * 内容里有单引号且没有双引号时，整串用双引号包起来（和 CPython 一致）。 */
   function bytesRepr(b) {
-    let out = "b'";
+    let hasSingle = false, hasDouble = false;
     for (const byte of b.data) {
-      if (byte === 0x27) out += "\\'";
-      else if (byte === 0x5c) out += "\\\\";
+      if (byte === 0x27) hasSingle = true;
+      else if (byte === 0x22) hasDouble = true;
+    }
+    const quote = hasSingle && !hasDouble ? '"' : "'";
+    let out = "b" + quote;
+    for (const byte of b.data) {
+      if (byte === 0x5c) out += "\\\\";
+      else if (byte === quote.charCodeAt(0)) out += "\\" + quote;
       else if (byte === 0x0a) out += "\\n";
       else if (byte === 0x0d) out += "\\r";
       else if (byte === 0x09) out += "\\t";
       else if (byte >= 0x20 && byte < 0x7f) out += String.fromCharCode(byte);
       else out += "\\x" + byte.toString(16).padStart(2, "0");
     }
-    return out + "'";
+    return out + quote;
   }
 
   /* 集合成员判断要按 Python 的相等语义（1 和 1.0 和 True 是同一个东西） */
@@ -1349,6 +1364,9 @@
         if (isF && isB) raise("SyntaxError", "一个字符串不能同时是 f 和 b。要么用 f\"...\" 插值，要么用 b\"...\" 表示字节。", startLine);
         let j = qIdx + (triple ? 3 : 1);
         let out = "";
+        // bytes 字面量里的 \xNN 会产生 0x80 以上的字节，这是合法的；
+        // 只有「源文件里直接写的中文」才要报错，所以要分开记。
+        const escapedHigh = new Set();
         let closed = false;
         while (j < n) {
           if (triple && src[j] === quote && src[j + 1] === quote && src[j + 2] === quote) {
@@ -1364,6 +1382,7 @@
               const hex = src.slice(j + 2, j + 4);
               if (/^[0-9a-fA-F]{2}$/.test(hex)) {
                 if (!isB) raise("SyntaxError", "\\x 转义只能用在 bytes 里（b\"...\"）。普通字符串请用 \\u。", startLine);
+                escapedHigh.add(out.length);
                 out += String.fromCharCode(parseInt(hex, 16));
                 j += 4; continue;
               }
@@ -1385,9 +1404,9 @@
           raise("SyntaxError", `第 ${startLine} 行的引号没有配对。字符串必须用一个引号开始、同一个引号结束。`, startLine);
         }
         if (isB) {
-          // bytes 字面量只能放 ASCII，非 ASCII 要报错（Python 也是这样）
-          for (const ch of out) {
-            if (ch.charCodeAt(0) > 0x7f) {
+          // bytes 字面量里不能直接写中文等非 ASCII 字符（\xNN 转义出来的字节是允许的）
+          for (let k = 0; k < out.length; k++) {
+            if (out.charCodeAt(k) > 0x7f && !escapedHigh.has(k)) {
               raise("SyntaxError", "bytes 字面量里不能直接写中文等非 ASCII 字符。先写成普通字符串再 .encode()：\"中文\".encode()", startLine);
             }
           }
@@ -1887,6 +1906,8 @@
       }
       return first;
     }
+    /* 列表/元组/字典字面量的元素：Python 允许元素里出现海象（[y := 2, y**2]） */
+    parseElement() { return this.parseNamedExpr(); }
     /* if/while 的条件、推导式的条件：允许海象 */
     parseCondition() { return this.parseNamedExpr(); }
     parseTernary() {
@@ -1959,13 +1980,27 @@
       }
       return left;
     }
+    /* 一元运算：** 比一元 - 紧，所以 -2**2 == -(2**2) == -4，
+     * 而 2**-1 里的 -1 仍然要能当指数。做法是：一元符号后面再解析一个「幂」，
+     * 幂的右操作数允许带一元符号。 */
     parseUnary() {
       const t = this.peek();
       if (t && t.t === "OP" && (t.v === "-" || t.v === "+" || t.v === "~")) {
         this.next();
+        // operand 是「一元运算 + 幂」，所以 -2**2 解析成 -(2**2)
         return this.node("Un", { op: t.v, operand: this.parseUnary() });
       }
-      return this.parsePostfix();
+      return this.parsePower();
+    }
+    parsePower() {
+      const base = this.parsePostfix();
+      if (this.at("OP", "**")) {
+        this.next();
+        // ** 是右结合，且右边的指数可以带一元符号：2 ** -1
+        const exp = this.parseUnary();
+        return this.node("Bin", { op: "**", left: base, right: exp });
+      }
+      return base;
     }
     parsePostfix() {
       let e = this.parseAtom();
@@ -2081,22 +2116,22 @@
         }
         if (t.v === "[") {
           if (this.at("OP", "]")) { this.next(); return this.node("List", { items: [] }); }
-          const first = this.parseExpr();
+          const first = this.parseElement();
           if (this.at("KW", "for")) { this.uses.listcomp++; return this.parseComprehension("ListComp", first, "]", "["); }
           const items = [first];
           while (this.eat("OP", ",")) {
             if (this.at("OP", "]")) break;
-            items.push(this.parseExpr());
+            items.push(this.parseElement());
           }
           this.expect("OP", "]", "方括号没有闭合，看看是不是少了 ]");
           return this.node("List", { items });
         }
         if (t.v === "{") {
           if (this.at("OP", "}")) { this.next(); return this.node("Dict", { pairs: [] }); }
-          const firstKey = this.parseExpr();
+          const firstKey = this.parseElement();
           if (this.at("OP", ":")) {
             this.next();
-            const firstVal = this.parseExpr();
+            const firstVal = this.parseElement();
             if (this.at("KW", "for")) {
               this.uses.dictcomp++;
               return this.parseDictComprehension(firstKey, firstVal);
@@ -2104,9 +2139,9 @@
             const pairs = [{ k: firstKey, v: firstVal }];
             while (this.eat("OP", ",")) {
               if (this.at("OP", "}")) break;
-              const k = this.parseExpr();
+              const k = this.parseElement();
               this.expect("OP", ":");
-              pairs.push({ k, v: this.parseExpr() });
+              pairs.push({ k, v: this.parseElement() });
             }
             this.expect("OP", "}", "花括号没有闭合，看看是不是少了 }");
             return this.node("Dict", { pairs });
@@ -2118,7 +2153,7 @@
           const items = [firstKey];
           while (this.eat("OP", ",")) {
             if (this.at("OP", "}")) break;
-            items.push(this.parseExpr());
+            items.push(this.parseElement());
           }
           this.expect("OP", "}", "花括号没有闭合，看看是不是少了 }");
           return this.node("Set", { items });
@@ -2851,9 +2886,10 @@
         /* 转换符：{x!r} / {x!s} / {x!a} */
         const convM = /^(.*)!(r|s|a)$/.exec(exprSrc);
         if (convM) { exprSrc = convM[1]; conv = convM[2]; }
-        /* 调试写法 {x=}：= 右边允许有空格，输出「源码 + = + repr(值)」。
-         * 只认顶层（括号里的 == 不算），且 = 前面不能是 = 本身（x==1 里的第一个 = 不算）。 */
-        let debug = false, debugSrc = "";
+        /* 调试写法 {x=}：CPython 的规则很严——= 后面只能是空白、!转换、:格式说明，或直接是 }。
+         * 其它任何东西（比如 {x=1}）都是语法错误。
+         * 输出是「= 左边的源码原样（含空格）+ = + 值」；值默认用 repr，有格式说明时用格式说明。 */
+        let debug = false, debugSrc = "", debugEq = -1;
         {
           let dd = 0, s2 = null;
           for (let k = 0; k < exprSrc.length; k++) {
@@ -2864,20 +2900,25 @@
             else if (")]}".includes(ch)) dd--;
             else if (ch === "=" && dd === 0) {
               const prev = exprSrc[k - 1], next = exprSrc[k + 1];
-              // 不是 == 和 != 的一部分，也不是 <= >= !=
-              if (prev !== "=" && prev !== "!" && prev !== "<" && prev !== ">" && next !== "=") {
-                debug = true;
-                debugSrc = exprSrc.slice(0, k).trim();
-                break;
+              // == <= >= != 里的 = 不算调试写法
+              if (prev === "=" || prev === "!" || prev === "<" || prev === ">" || next === "=") continue;
+              // = 后面必须是空白、! 或结尾；否则是语法错误（和 CPython 一致）
+              const rest = exprSrc.slice(k + 1);
+              if (rest.length && !/^\s/.test(rest) && !rest.startsWith("!") && !rest.startsWith(":")) {
+                raise("SyntaxError", `f-string 的 {…=} 写法里，= 后面只能是空白、!转换 或 :格式说明，不能跟表达式。`, line);
               }
+              debug = true;
+              debugEq = k;
+              debugSrc = exprSrc.slice(0, k);
+              break;
             }
           }
         }
         if (debug) {
-          /* {x=} 的输出：源码（保留原有空格）+ "=" + repr(值)，格式说明作用在值上。
-           * 有格式说明时 Python 仍然用 repr 之外的规则：{x=:>5} 输出 "x=" + 格式化后的值。 */
-          const value = evalInline(debugSrc, scope, line);
-          out += exprSrc.slice(0, exprSrc.indexOf("=") + 1);
+          const value = evalInline(debugSrc.trim(), scope, line);
+          // CPython 的输出 = 「= 左边的源码原样」+ "=" + 「= 后面的空白原样」+ 格式化后的值
+          // 例：{x = } → "x " + "=" + " " + repr(值)
+          out += debugSrc + "=" + exprSrc.slice(debugEq + 1);
           if (spec.trim()) out += formatValue(value, spec.trim());
           else if (conv === "s") out += pyStr(value);
           else out += pyRepr(value);
@@ -3301,7 +3342,7 @@
   function evalNodeInner(node, scope) {
     switch (node.type) {
       case "Num": return node.isFloat ? new PyFloat(node.value) : node.value;
-      case "Bytes": return PyBytes.fromText(node.value);
+      case "Bytes": return PyBytes.fromRaw(node.value);
       case "Str": return node.value;
       case "FStr": return evalFString(node.raw, scope, node.line);
       case "Const": return node.value;
@@ -3615,7 +3656,9 @@
         // 记录定义位置，super() 靠它找「当前类」
         fn.__definingScope = scope;
         let out = fn;
-        for (const d of node.decorators) {
+        // 装饰器从下往上套：@a @b def f 相当于 f = a(b(f))，所以倒着应用
+        for (let di = node.decorators.length - 1; di >= 0; di--) {
+          const d = node.decorators[di];
           const deco = evalNode(d, scope);
           if (isBuiltinNamed(deco, "classmethod")) { out = new PyClassMethod(out); continue; }
           if (isBuiltinNamed(deco, "staticmethod")) { out = new PyStaticMethod(out); continue; }
@@ -3638,7 +3681,9 @@
             const fn = new PyFunc(s.name, s.params, s.body, bodyScope);
             fn.__definingScope = bodyScope;
             let out = fn;
-            for (const d of s.decorators) {
+            // 装饰器从下往上套
+            for (let di = s.decorators.length - 1; di >= 0; di--) {
+              const d = s.decorators[di];
               const deco = evalNode(d, bodyScope);
               if (isBuiltinNamed(deco, "classmethod")) { out = new PyClassMethod(out); continue; }
               if (isBuiltinNamed(deco, "staticmethod")) { out = new PyStaticMethod(out); continue; }
@@ -3672,7 +3717,9 @@
         // 让方法里的 super() 能找到「自己在哪个类里」
         bodyScope.__class = cls;
         let out = cls;
-        for (const d of node.decorators) {
+        // 类装饰器同样从下往上套
+        for (let di = node.decorators.length - 1; di >= 0; di--) {
+          const d = node.decorators[di];
           const deco = evalNode(d, scope);
           if (!isCallable(deco)) raise("TypeError", `@ 后面必须是函数（装饰器），你给的是 ${typeName(deco)}`, node.line);
           const r = deco.call([out], new Map(), node.line);
