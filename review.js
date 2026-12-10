@@ -51,7 +51,21 @@
     { id: "c12a", ch: "ch12", topic: "类", front: "__init__ 什么时候执行？self 到底是什么？", back: "__init__ 在创建对象时自动执行，用来初始化属性。self 就是「这个对象自己」，实例方法的第一个参数固定是它，调用时不用手写。" },
     { id: "c13a", ch: "ch13", topic: "继承", front: "继承怎么写？「重写」是什么意思？", back: "class 子类(父类): 就继承了父类的属性和方法。重写 = 在子类里定义同名方法覆盖父类的行为，还可以用 super() 调用父类原版。" },
     { id: "c14a", ch: "ch14", topic: "装饰器", front: "装饰器一句话说是什么？", back: "一个「接收函数、返回新函数」的函数，用来在不改原函数代码的前提下加功能（计时、日志、权限）。写在函数上用 @名字。" },
-    { id: "c15a", ch: "ch15", topic: "正则", front: "正则里 \\d、\\w、\\s 分别匹配什么？", back: "\\d 数字 0-9；\\w 字母数字下划线；\\s 空白字符（空格、换行、Tab）。加量词：+ 一个或多个，* 零个或多个，? 零个或一个。" }
+    { id: "c15a", ch: "ch15", topic: "正则", front: "正则里 \\d、\\w、\\s 分别匹配什么？", back: "\\d 数字 0-9；\\w 字母数字下划线；\\s 空白字符（空格、换行、Tab）。加量词：+ 一个或多个，* 零个或多个，? 零个或一个。" },
+
+    /* ---------- ch16 数据库 SQL 入门 ---------- */
+    { id: "c16a", ch: "ch16", topic: "SQL 四类语句", front: "SQL 里查、增、改、删分别用什么关键字？", back: "查 SELECT、增 INSERT、改 UPDATE、删 DELETE。前三个都常带 WHERE 限定范围，**删和改漏了 WHERE 就是全表操作**——这是最贵的新手失误。" },
+    { id: "c16b", ch: "ch16", topic: "占位符防注入", front: "为什么 SQL 里不要用 f-string 或 + 直接拼用户输入？正确写法是什么？", back: "拼字符串会让用户输入被当成 SQL 代码执行（SQL 注入），比如输入 `1; DROP TABLE users`。正确写法用参数占位符：cursor.execute(\"SELECT * FROM t WHERE id = ?\", (user_id,))，数据库会把值当数据处理。" },
+    { id: "c16c", ch: "ch16", topic: "聚合与分组", front: "COUNT / SUM / AVG 是什么？GROUP BY 和 WHERE、HAVING 的区别？", back: "COUNT 计数、SUM 求和、AVG 求平均。WHERE 在**分组前**过滤行，GROUP BY 按某列分组，HAVING 在**分组后**过滤组（所以能跟聚合函数一起用，WHERE 不能）。" },
+
+    /* ---------- ch17 数据可视化 ---------- */
+    { id: "c17a", ch: "ch17", topic: "画图流程", front: "用 matplotlib 画一张图的基本三步是什么？", back: "① 准备数据（通常是列表或 DataFrame 的列）；② 调绘图函数（plt.plot / plt.bar / plt.scatter）；③ plt.show() 显示。不调 show() 在脚本里什么都不出来。" },
+    { id: "c17b", ch: "ch17", topic: "中文乱码", front: "matplotlib 画图时中文显示成方块，怎么解决？", back: "默认字体不含中文。设置 plt.rcParams[\"font.sans-serif\"] = [\"SimHei\"]（Windows）并配 plt.rcParams[\"axes.unicode_minus\"] = False 解决负号显示问题。字体名要按自己系统里真实装的写。" },
+
+    /* ---------- ch18 综合实战 ---------- */
+    { id: "c18a", ch: "ch18", topic: "项目拆分", front: "拿到一个「做个 XX 小工具」的需求，第一步该干什么？", back: "先把需求拆成**能独立验证的小步骤**（读数据 → 处理 → 输出），每步写完立刻跑一遍确认。不要一口气写 300 行再运行——错了根本不知道错在哪一步。" },
+    { id: "c18b", ch: "ch18", topic: "调试思路", front: "代码报错但看不懂错误信息时，按什么顺序排查？", back: "① 看错误类型（TypeError / KeyError 告诉你哪类问题）；② 看行号和最后一行 traceback；③ 在出错行前面 print() 出相关变量的值和 type()；④ 二分法注释掉一半代码定位。能复现的最小例子是最好的调试工具。" },
+    { id: "c18c", ch: "ch18", topic: "练习场边界", front: "练习场和自由沙盒能验证什么？不能验证什么？跑不了的部分怎么办？", back: "能验证语法、逻辑、字符串、容器、类、装饰器、with、异常、math / random / json / time。**不能**读写本地文件、没有生成器（yield）、线程、async，也装不了 pandas 这类第三方库。跑不了的部分：在沙盒点「存成 .py」，然后在终端用真实 Python 跑。" }
   ];
 
   /* ============================================================
