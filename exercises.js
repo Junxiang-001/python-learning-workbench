@@ -736,16 +736,151 @@
     const CH07_TOPIC = {};
     CH07_GROUPS.forEach(g => g.ids.forEach(id => { CH07_TOPIC[id] = g.name; }));
 
+    /* ---------- 搜索 + 筛选 + 错题本入口 ----------
+     * 侧栏顶部的工具条由 JS 插进 .practice-side（index.html 的骨架不动）。
+     * 顺序：先按胶囊筛选，再按搜索词过滤（两者是「与」的关系）。
+     * 状态存 localStorage，刷新后保留。 */
+    const FILTER_KEY = "wb-practice-filter";
+    const FILTER_PILLS = [
+      { key: "all", label: "全部" },
+      { key: "todo", label: "未通过" },
+      { key: "wrong", label: "错题" },
+      { key: "入门", label: "入门" },
+      { key: "进阶", label: "进阶" },
+      { key: "挑战", label: "挑战" }
+    ];
+    let filter = { q: "", pill: "all" };
+    try {
+      const saved = JSON.parse(localStorage.getItem(FILTER_KEY));
+      if (saved && typeof saved === "object") {
+        if (typeof saved.q === "string") filter.q = saved.q;
+        if (FILTER_PILLS.some(p => p.key === saved.pill)) filter.pill = saved.pill;
+      }
+    } catch { /* 读不到就用默认值 */ }
+
+    function persistFilter() {
+      try { localStorage.setItem(FILTER_KEY, JSON.stringify(filter)); } catch { /* 隐私模式下静默 */ }
+    }
+
+    function inWrongBook(id) {
+      return progress[id]?.inWrongBook === true;
+    }
+    function wrongBookCount() {
+      return EXERCISES.filter(e => inWrongBook(e.id)).length;
+    }
+
+    const sideEl = listEl.parentElement;
+    const tools = document.createElement("div");
+    tools.className = "side-tools";
+    tools.innerHTML = `
+      <button class="wrongbook-entry" id="wrongBookBtn" type="button">错题本 <span id="wrongBookCount">0</span></button>
+      <input type="search" id="exSearch" class="ex-search" placeholder="搜题目，如：切片、字典…" aria-label="搜索题目" autocomplete="off">
+      <div class="ex-filters" role="group" aria-label="按条件筛选题目">
+        ${FILTER_PILLS.map(p => `<button class="ex-pill" data-filter="${p.key}" type="button">${p.label}</button>`).join("")}
+      </div>
+      <div class="ex-count" id="exCount" aria-live="polite"></div>`;
+    sideEl.insertBefore(tools, listEl);
+
+    const searchEl = tools.querySelector("#exSearch");
+    const countEl = tools.querySelector("#exCount");
+    const wrongBtn = tools.querySelector("#wrongBookBtn");
+    const wrongCountEl = tools.querySelector("#wrongBookCount");
+    searchEl.value = filter.q;
+
+    function matchesPill(item) {
+      const st = progress[item.id] || {};
+      switch (filter.pill) {
+        case "todo": return !st.passed;
+        case "wrong": return st.inWrongBook === true;
+        case "入门":
+        case "进阶":
+        case "挑战": return item.level === filter.pill;
+        default: return true;
+      }
+    }
+    function matchesQuery(item) {
+      const q = filter.q.trim().toLowerCase();
+      if (!q) return true;
+      return [item.title, item.concept, item.prompt, item.chapter, item.id]
+        .map(v => String(v == null ? "" : v).toLowerCase())
+        .join("\n")
+        .includes(q);
+    }
+    function filteredExercises() {
+      return orderedExercises().filter(item => matchesPill(item) && matchesQuery(item));
+    }
+
+    function clearFilters() {
+      filter.q = "";
+      filter.pill = "all";
+      searchEl.value = "";
+      persistFilter();
+      renderList();
+    }
+    function setFilter(key) {
+      filter.pill = key;
+      persistFilter();
+      renderList();
+    }
+
+    searchEl.addEventListener("input", () => {
+      filter.q = searchEl.value;
+      persistFilter();
+      renderList();
+    });
+    searchEl.addEventListener("search", () => {
+      filter.q = searchEl.value;
+      persistFilter();
+      renderList();
+    });
+    tools.addEventListener("click", e => {
+      const pill = e.target.closest("[data-filter]");
+      if (pill) { setFilter(pill.dataset.filter); return; }
+      if (e.target.closest("#wrongBookBtn")) setFilter("wrong");
+    });
+
+    function renderEmpty() {
+      const clear = `<button class="btn small" data-clear-filter type="button">清除筛选</button>`;
+      if (filter.q.trim()) return `<div class="ex-empty"><p>没有匹配的题目</p>${clear}</div>`;
+      if (filter.pill === "wrong") return `<div class="ex-empty"><p>还没有错题。做完题目后，没通过的会自动进这里。</p>${clear}</div>`;
+      if (filter.pill === "todo") return `<div class="ex-empty"><p>全部题目都通过了。</p>${clear}</div>`;
+      return `<div class="ex-empty"><p>这个筛选下没有题目。</p>${clear}</div>`;
+    }
+
     function renderList() {
-      listEl.innerHTML = orderedExercises().map(item => {
+      const list = filteredExercises();
+      countEl.textContent = `显示 ${list.length} / ${EXERCISES.length} 题`;
+      wrongCountEl.textContent = String(wrongBookCount());
+      tools.querySelectorAll("[data-filter]").forEach(b => {
+        const on = b.dataset.filter === filter.pill;
+        b.classList.toggle("is-on", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      wrongBtn.classList.toggle("is-on", filter.pill === "wrong");
+
+      if (!list.length) {
+        listEl.innerHTML = renderEmpty();
+        return;
+      }
+
+      // 当前题被筛掉了也留在列表末尾：编辑区正显示着它，列表里不能凭空消失。
+      const items = list.slice();
+      const pinned = !items.some(i => i.id === current.id);
+      if (pinned) items.push(current);
+
+      listEl.innerHTML = items.map(item => {
         const st = progress[item.id] || {};
         const mark = st.mastered ? "✓✓" : st.passed ? "✓" : "";
-        return `<button class="ex-item${item.id === current.id ? " is-current" : ""}" data-ex="${item.id}" type="button">
+        const wrong = st.inWrongBook === true;
+        const isPinned = pinned && item.id === current.id;
+        const topic = item.chapter === "ch07" && CH07_TOPIC[item.id] ? CH07_TOPIC[item.id] : item.chapter;
+        return `<button class="ex-item${item.id === current.id ? " is-current" : ""}${wrong ? " has-wrong" : ""}${isPinned ? " is-pinned" : ""}" data-ex="${item.id}" type="button">
           <span class="ex-item-mark">${mark}</span>
           <span class="ex-item-body">
             <span class="ex-item-title">${esc(item.title)}</span>
-            <span class="ex-item-meta">${esc(item.level)} · ${esc(item.chapter === "ch07" && CH07_TOPIC[item.id] ? CH07_TOPIC[item.id] : item.chapter)}</span>
+            <span class="ex-item-meta">${esc(item.level)} · ${esc(topic)}${isPinned ? " · 当前题" : ""}</span>
           </span>
+          ${wrong ? `<span class="ex-wrong" title="这道题没通过，已经进错题本">✗</span>` : ""}
         </button>`;
       }).join("");
     }
@@ -791,6 +926,7 @@
     editor.addEventListener("input", saveCode);
 
     listEl.addEventListener("click", e => {
+      if (e.target.closest("[data-clear-filter]")) { clearFilters(); return; }
       const btn = e.target.closest("[data-ex]");
       if (btn) selectExercise(btn.dataset.ex);
     });

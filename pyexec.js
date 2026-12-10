@@ -3160,12 +3160,13 @@
         }),
       });
     }
-    if (name === "datetime") {
-      return M({
-        datetime: new PyClass("datetime", new Map(), null),
-        date: new PyClass("date", new Map(), null),
-        timedelta: new PyClass("timedelta", new Map(), null),
-      });
+    if (name === "datetime" || name === "os" || name === "sys" || name === "re" || name === "pathlib") {
+      /* 这些库在浏览器里给不出有意义的实现，与其造一个空壳让学员撞上
+       * 「类 date 里没有 today」这种莫名其妙 AttributeError，不如直接说清楚。 */
+      raise("ImportError",
+        `浏览器版解释器不支持 ${name} 模块。练习场支持 math、random、json、time。` +
+        `${name} 这类要读写文件、查系统或用正则的库，必须在本地终端跑：` +
+        `把代码存成 .py，然后 python 文件名.py。`, line);
     }
     raise("ImportError", `浏览器版解释器没有内置 ${name} 这个库。练习场支持 math、random、json、time。pandas / numpy / requests 这些要在本地终端 pip install 后用真实 Python 跑。`, line);
   }

@@ -1,0 +1,26 @@
+/* 速查表能力标记 + 沙盒/错题本等「练习场跑不了」徽标的样式。
+ * 只追加，不改动 theme.css 里已有的规则。
+ * 颜色全部走 theme.css 已有的 CSS 变量，深色模式自动切换。 */
+
+/* 速查卡标题行：「练习场跑不了」徽标 */
+.cheat-head { gap: 8px; }
+.cheat-flag {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent-3-soft);
+  color: var(--accent-3);
+  white-space: nowrap;
+}
+.cheat-why {
+  margin: 0 0 8px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: var(--accent-3-soft);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.6;
+}

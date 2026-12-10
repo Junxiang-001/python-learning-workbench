@@ -1076,9 +1076,12 @@ function renderCheats(filter = "") {
   $("#cheatList").innerHTML = list.length ? list.map((c, i) => `
     <div class="cheat-card">
       <button class="cheat-head" data-cheat="${i}" aria-expanded="${q ? "true" : "false"}">
-        <h3>${esc(c.title)}</h3><span class="cheat-caret">${q ? "▲" : "▼"}</span>
+        <h3>${esc(c.title)}</h3>
+        ${c.runs === false ? `<span class="cheat-flag" title="${esc(c.why || "这段在练习场里跑不了")}">练习场跑不了</span>` : ""}
+        <span class="cheat-caret">${q ? "▲" : "▼"}</span>
       </button>
       <div class="cheat-body" ${q ? "" : "hidden"}>
+        ${c.runs === false ? `<p class="cheat-why">${esc(c.why || "这段在练习场里跑不了")}</p>` : ""}
         <button class="btn small cheat-copy" data-copy="${i}">复制</button>
         <pre>${esc(c.code)}</pre>
         <p class="cheat-tip">${esc(c.tip)}</p>

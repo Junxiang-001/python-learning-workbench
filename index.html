@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="enhancements.css?v=20261126e">
 <link rel="stylesheet" href="dashboard-refresh.css?v=20261107a">
 <link rel="stylesheet" href="theme.css?v=20261126b">
+<link rel="stylesheet" href="content-flags.css?v=20261210a">
 </head>
 <body>
 <!-- 首次访问欢迎 -->
@@ -59,6 +60,7 @@
     <button class="tab active" data-view="dashboard" aria-current="page">首页</button>
     <button class="tab" data-view="notes">章节学习</button>
     <button class="tab" data-view="practice">练习场</button>
+    <button class="tab" data-view="sandbox">自由沙盒</button>
     <button class="tab" data-view="review">复习<span class="tab-badge" data-review-badge hidden></span></button>
     <button class="tab tab-more-btn" id="tabMoreBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="tabMoreMenu"
       title="思维导图、学习路线、速查表、番茄钟、环境指南、资源导航、成就墙、方法">更多 ▾</button>
@@ -324,6 +326,17 @@
         </div>
       </div>
     </div>
+  </section>
+
+  <!-- ============ 自由沙盒 ============ -->
+  <section id="view-sandbox" class="view" aria-label="Python 自由沙盒">
+    <header class="practice-head">
+      <div>
+        <h2 class="view-title">自由沙盒</h2>
+        <p class="view-desc">没有题目，随便写。跑通了就存成 .py 拿到本地终端里接着跑。</p>
+      </div>
+    </header>
+    <div id="sandboxApp"></div>
   </section>
 
   <!-- ============ 思维导图 ============ -->
@@ -621,6 +634,7 @@
 <script src="pyexec.js?v=20261126b"></script>
 <script src="exercises-bank.js?v=20261107a"></script>
 <script src="exercises.js?v=20261126d"></script>
+<script src="sandbox.js?v=20261210a"></script>
 <script src="lesson.js?v=20261126d"></script>
 <script src="review.js?v=20261107a"></script>
 <script src="method.js?v=20261107a"></script>

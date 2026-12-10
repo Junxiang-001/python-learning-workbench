@@ -60,36 +60,87 @@ const PATH_STAGES = [
     ]},
 ];
 
-/* 速查表 */
+/* 速查表 —— 给每张卡标注「练习场能不能跑」，并修掉跑不通的示例。
+ *
+ * 新增字段：
+ *   runs: true/false  —— 这段代码在练习场（浏览器解释器）里能不能直接跑
+ *   why : 跑不了时的原因（给学员看的一句话）
+ *   code: 改成能跑通的版本；跑不了的保留原样（那是真实 Python 的写法）
+ *
+ * 前端按 runs 决定要不要显示「练习场跑不了」徽标。
+ */
 const CHEATS = [
-  { title: "变量与数据类型", tags: "变量 类型 int float str bool 转换", code: 'name = "小明"          # str\nage = 18               # int\nheight = 1.75          # float\nis_student = True      # bool\nnothing = None         # 空值\n\nprint(type(age))       # 查类型\nint("123"); float("3.14"); str(100)  # 类型转换', tip: "input() 拿到的永远是字符串，算数前先 int() 或 float()。" },
-  { title: "格式化输出 f-string", tags: "格式化 输出 print f-string 小数", code: 'name, score = "小明", 95.567\nprint(f"{name}考了{score}分")\nprint(f"保留两位: {score:.2f}")     # 95.57\nprint(f"百分比: {0.856:.1%}")       # 85.6%\nprint(f"补零: {7:03d}")             # 007\nprint(f"千分位: {1234567:,}")       # 1,234,567', tip: "f-string 是首选，{} 里可以放任何表达式。" },
-  { title: "if 条件判断", tags: "if else elif 判断 条件 分支", code: 'score = 85\nif score >= 90:\n    print("A")\nelif score >= 80:\n    print("B")\nelif score >= 60:\n    print("C")\nelse:\n    print("D")\n\n# 组合条件\nif 18 <= age < 60 and has_id:\n    print("可办理")', tip: "冒号别丢，缩进 4 空格。== 是判断，= 是赋值。" },
-  { title: "for / while 循环", tags: "循环 for while range break continue", code: 'for i in range(5):          # 0 1 2 3 4\n    print(i)\n\nfor i, name in enumerate(["A","B"]):\n    print(i, name)          # 带下标遍历\n\nn = 0\nwhile n < 3:\n    n += 1\n    if n == 2:\n        continue            # 跳过本轮\n    if n > 5:\n        break               # 终止循环', tip: "range(1, 10, 2) → 1,3,5,7,9，含头不含尾。" },
-  { title: "列表操作", tags: "列表 list append 切片 排序 增删改查", code: 'a = [3, 1, 4, 1, 5]\na.append(9)          # 尾部加\na.insert(0, 0)       # 指定位置插\na.remove(1)          # 按值删(第一个)\nx = a.pop()          # 删尾部并返回\ndel a[0]             # 按下标删\na[0] = 99            # 改\n\nprint(a[1:3])        # 切片\nprint(a[::-1])       # 反转\na.sort()             # 升序(原地)\nprint(sorted(a, reverse=True))  # 降序(新列表)\nprint(len(a), sum(a), max(a), min(a))\nprint(4 in a)        # 是否存在', tip: "sort() 改原列表返回 None；sorted() 返回新列表。别写 a = a.sort()！" },
-  { title: "列表推导式", tags: "推导式 列表推导式 comprehension", code: 'squares = [x**2 for x in range(10)]\nevens = [x for x in range(20) if x % 2 == 0]\nwords = [s.strip().lower() for s in lines]\nmatrix = [[0]*3 for _ in range(3)]  # 3x3 零矩阵', tip: "读法：把 for 后面每个 x 加工后收集成列表。" },
-  { title: "字典操作", tags: "字典 dict 键值 get items", code: 'd = {"name": "小明", "age": 18}\nprint(d["name"])          # 键不存在会报错\nprint(d.get("age", 0))    # 安全取值\nd["city"] = "北京"        # 增/改\ndel d["city"]             # 删\n\nfor k, v in d.items():\n    print(k, v)\n\nprint(list(d.keys()))     # 所有键\nprint(list(d.values()))   # 所有值\nd.update({"age": 19, "tel": "110"})', tip: "遍历用 .items()，判断存在用 in（查的是键）。" },
-  { title: "字符串方法", tags: "字符串 str split join strip replace 切片", code: 's = "  Hello,Python  "\ns.strip()               # 去两端空白\ns.lower(); s.upper()    # 大小写\ns.strip().split(",")    # 分割成列表\n"-".join(["a","b"])     # 拼接 → a-b\ns.replace("Py", "py")   # 替换\ns.find("Py")            # 找不到返回 -1\ns.strip().startswith("He")  # True\n"123".isdigit()         # True\nf"{3.14159:.2f}"        # 3.14', tip: "字符串不可变：replace/strip 等返回新字符串，split 返回列表，startswith/isdigit 返回布尔值，find 返回整数下标。" },
-  { title: "函数定义", tags: "函数 def return 参数 默认 lambda", code: 'def greet(name, msg="你好"):\n    """打招呼"""\n    return f"{msg}, {name}!"\n\nprint(greet("小明"))\nprint(greet("Tom", msg="Hi"))\n\ndef total(*nums):        # 不定长参数\n    return sum(nums)\n\ndef config(**kw):        # 关键字不定长\n    print(kw)\n\nsq = lambda x: x ** 2    # 匿名函数', tip: "默认参数不要用列表/字典等可变对象。" },
-  { title: "文件读写", tags: "文件 open read write with 编码 utf-8", code: '# 读全部\nwith open("a.txt", encoding="utf-8") as f:\n    text = f.read()\n\n# 逐行读(大文件推荐)\nwith open("a.txt", encoding="utf-8") as f:\n    for line in f:\n        print(line.strip())\n\n# 写入(w清空 / a追加)\nwith open("out.txt", "w", encoding="utf-8") as f:\n    f.write("一行内容\\n")', tip: "永远用 with，永远写 encoding=\"utf-8\"，w 模式会清空文件。" },
-  { title: "异常处理", tags: "异常 try except 报错 finally", code: 'try:\n    n = int(input("数字: "))\n    result = 100 / n\nexcept ValueError:\n    print("请输入数字")\nexcept ZeroDivisionError:\n    print("不能除以0")\nexcept Exception as e:\n    print(f"其他错误: {e}")\nelse:\n    print("成功:", result)\nfinally:\n    print("总会执行")', tip: "先看具体异常，最后才兜底 Exception。别用裸 except 吞错误。" },
-  { title: "类与对象", tags: "类 class 对象 面向对象 self init 继承", code: 'class Student:\n    school = "一中"              # 类属性\n    def __init__(self, name, score):\n        self.name = name         # 实例属性\n        self.score = score\n    def report(self):\n        return f"{self.name}: {self.score}"\n\nclass TopStudent(Student):       # 继承\n    def report(self):            # 重写\n        return super().report() + " ★"\n\ns = TopStudent("小明", 98)\nprint(s.report())', tip: "self 就是「这个对象自己」，实例方法第一个参数固定是它。" },
-  { title: "日期时间", tags: "日期 时间 datetime date 今天", code: 'from datetime import date, datetime, timedelta\ntoday = date.today()             # 2026-11-03\nnow = datetime.now()\nprint(now.strftime("%Y-%m-%d %H:%M"))\nd = date.fromisoformat("2026-11-03")  # 字符串转日期\nprint(today + timedelta(days=7))      # 一周后\nprint((date(2026,12,31) - today).days) # 相差天数', tip: "财务对账高频：字符串日期先转 date 对象再比较计算。" },
-  { title: "pandas 速查（阶段二用）", tags: "pandas excel 表格 数据处理 筛选 汇总", code: 'import pandas as pd\ndf = pd.read_excel("账目.xlsx")\ndf.head()                        # 看前5行\ndf[df["金额"] > 1000]            # 筛选\ndf.sort_values("金额", ascending=False)\ndf.groupby("部门")["金额"].sum()  # 分组汇总\ndf.dropna()                      # 删空行\ndf.drop_duplicates()             # 去重\npd.merge(a, b, on="单号")        # 两表合并\ndf.to_excel("结果.xlsx", index=False)', tip: "pip install pandas openpyxl 后才能读写 xlsx。" },
-  { title: "pip 与虚拟环境", tags: "pip 安装 库 包 venv 虚拟环境 镜像", code: 'pip install pandas               # 装库\npip install pandas -i https://pypi.tuna.tsinghua.edu.cn/simple  # 清华镜像\npip list                         # 已装列表\npip show pandas                  # 库详情\npip freeze > requirements.txt    # 导出依赖\npip install -r requirements.txt  # 按清单安装\n\npython -m venv .venv             # 创建虚拟环境\n.venv\\Scripts\\activate           # Windows 激活\ndeactivate                       # 退出', tip: "每个项目一个虚拟环境，避免库版本互相打架。" },
+  { title: "变量与数据类型", tags: "变量 类型 int float str bool 转换", runs: true, code: 'name = "小明"          # str\nage = 18               # int\nheight = 1.75          # float\nis_student = True      # bool\nnothing = None         # 空值\n\nprint(type(age))       # 查类型\nint("123"); float("3.14"); str(100)  # 类型转换', tip: "input() 拿到的永远是字符串，算数前先 int() 或 float()。" },
+
+  { title: "格式化输出 f-string", tags: "格式化 输出 print f-string 小数", runs: true, code: 'name, score = "小明", 95.567\nprint(f"{name}考了{score}分")\nprint(f"保留两位: {score:.2f}")     # 95.57\nprint(f"百分比: {0.856:.1%}")       # 85.6%\nprint(f"补零: {7:03d}")             # 007\nprint(f"千分位: {1234567:,}")       # 1,234,567', tip: "f-string 是首选，{} 里可以放任何表达式。" },
+
+  { title: "if 条件判断", tags: "if else elif 判断 条件 分支", runs: true, code: 'score = 85\nif score >= 90:\n    print("A")\nelif score >= 80:\n    print("B")\nelif score >= 60:\n    print("C")\nelse:\n    print("D")\n\n# 组合条件（先把要用的变量定义好）\nage, has_id = 25, True\nif 18 <= age < 60 and has_id:\n    print("可办理")', tip: "冒号别丢，缩进 4 空格。== 是判断，= 是赋值。" },
+
+  { title: "for / while 循环", tags: "循环 for while range break continue", runs: true, code: 'for i in range(5):          # 0 1 2 3 4\n    print(i)\n\nfor i, name in enumerate(["A","B"]):\n    print(i, name)          # 带下标遍历\n\nn = 0\nwhile n < 3:\n    n += 1\n    if n == 2:\n        continue            # 跳过本轮\n    if n > 5:\n        break               # 终止循环', tip: "range(1, 10, 2) → 1,3,5,7,9，含头不含尾。" },
+
+  { title: "列表操作", tags: "列表 list append 切片 排序 增删改查", runs: true, code: 'a = [3, 1, 4, 1, 5]\na.append(9)          # 尾部加\na.insert(0, 0)       # 指定位置插\na.remove(1)          # 按值删(第一个)\nx = a.pop()          # 删尾部并返回\ndel a[0]             # 按下标删\na[0] = 99            # 改\n\nprint(a[1:3])        # 切片\nprint(a[::-1])       # 反转\na.sort()             # 升序(原地)\nprint(sorted(a, reverse=True))  # 降序(新列表)\nprint(len(a), sum(a), max(a), min(a))\nprint(4 in a)        # 是否存在', tip: "sort() 改原列表返回 None；sorted() 返回新列表。别写 a = a.sort()！" },
+
+  { title: "列表推导式", tags: "推导式 列表推导式 comprehension", runs: true, code: 'squares = [x**2 for x in range(10)]\nevens = [x for x in range(20) if x % 2 == 0]\n\nlines = ["  Hello  ", "PYTHON", "  world "]\nwords = [s.strip().lower() for s in lines]\nprint(words)\n\nmatrix = [[0]*3 for _ in range(3)]  # 3x3 零矩阵\nprint(matrix)', tip: "读法：把 for 后面每个 x 加工后收集成列表。" },
+
+  { title: "字典操作", tags: "字典 dict 键值 get items", runs: true, code: 'd = {"name": "小明", "age": 18}\nprint(d["name"])          # 键不存在会报错\nprint(d.get("age", 0))    # 安全取值\nd["city"] = "北京"        # 增/改\ndel d["city"]             # 删\n\nfor k, v in d.items():\n    print(k, v)\n\nprint(list(d.keys()))     # 所有键\nprint(list(d.values()))   # 所有值\nd.update({"age": 19, "tel": "110"})', tip: "遍历用 .items()，判断存在用 in（查的是键）。" },
+
+  { title: "字符串方法", tags: "字符串 str split join strip replace 切片", runs: true, code: 's = "  Hello,Python  "\ns.strip()               # 去两端空白\ns.lower(); s.upper()    # 大小写\ns.strip().split(",")    # 分割成列表\n"-".join(["a","b"])     # 拼接 → a-b\ns.replace("Py", "py")   # 替换\ns.find("Py")            # 找不到返回 -1\ns.strip().startswith("He")  # True\n"123".isdigit()         # True\nf"{3.14159:.2f}"        # 3.14', tip: "字符串不可变：replace/strip 等返回新字符串，split 返回列表，startswith/isdigit 返回布尔值，find 返回整数下标。" },
+
+  { title: "函数定义", tags: "函数 def return 参数 默认 lambda", runs: true, code: 'def greet(name, msg="你好"):\n    """打招呼"""\n    return f"{msg}, {name}!"\n\nprint(greet("小明"))\nprint(greet("Tom", msg="Hi"))\n\ndef total(*nums):        # 不定长参数\n    return sum(nums)\n\ndef config(**kw):        # 关键字不定长\n    print(kw)\n\nsq = lambda x: x ** 2    # 匿名函数', tip: "默认参数不要用列表/字典等可变对象。" },
+
+  { title: "文件读写", tags: "文件 open read write with 编码 utf-8", runs: false,
+    why: "浏览器里不能读写本地文件。要在真实终端跑：存成 .py 后 python 文件名.py",
+    code: '# 读全部\nwith open("a.txt", encoding="utf-8") as f:\n    text = f.read()\n\n# 逐行读(大文件推荐)\nwith open("a.txt", encoding="utf-8") as f:\n    for line in f:\n        print(line.strip())\n\n# 写入(w清空 / a追加)\nwith open("out.txt", "w", encoding="utf-8") as f:\n    f.write("一行内容\\n")', tip: "永远用 with，永远写 encoding=\"utf-8\"，w 模式会清空文件。" },
+
+  { title: "异常处理", tags: "异常 try except 报错 finally", runs: true, code: 'try:\n    n = 5               # 真实程序里写 int(input("数字: "))\n    result = 100 / n\nexcept ValueError:\n    print("请输入数字")\nexcept ZeroDivisionError:\n    print("不能除以0")\nexcept Exception as e:\n    print(f"其他错误: {e}")\nelse:\n    print("成功:", result)\nfinally:\n    print("总会执行")', tip: "先看具体异常，最后才兜底 Exception。别用裸 except 吞错误。练习场没有输入框，input() 要写死值。" },
+
+  { title: "类与对象", tags: "类 class 对象 面向对象 self init 继承", runs: true, code: 'class Student:\n    school = "一中"              # 类属性\n    def __init__(self, name, score):\n        self.name = name         # 实例属性\n        self.score = score\n    def report(self):\n        return f"{self.name}: {self.score}"\n\nclass TopStudent(Student):       # 继承\n    def report(self):            # 重写\n        return super().report() + " ★"\n\ns = TopStudent("小明", 98)\nprint(s.report())', tip: "self 就是「这个对象自己」，实例方法第一个参数固定是它。" },
+
+  { title: "装饰器", tags: "装饰器 decorator @ 函数包装", runs: true, code: 'def bold(fn):              # 装饰器：给函数加料\n    def wrap():\n        return "**" + fn() + "**"\n    return wrap\n\n@bold\ndef say():\n    return "你好"\n\nprint(say())               # **你好**\n\n# 带参数的装饰器\ndef repeat(n):\n    def deco(fn):\n        def wrap():\n            return fn() * n\n        return wrap\n    return deco\n\n@repeat(3)\ndef hi():\n    return "ha"\n\nprint(hi())                # hahaha', tip: "@dec 写在 def 上面，等价于 say = bold(say)。多个装饰器从下往上套。" },
+
+  { title: "with 上下文管理器", tags: "with 上下文 自动关闭 enter exit", runs: true, code: 'class Timer:\n    def __enter__(self):\n        print("开始")\n        return self\n    def __exit__(self, exc_type, exc, tb):\n        print("结束")\n        return False        # False = 不吞异常\n\nwith Timer() as t:\n    print("干活中")\n\n# 多个上下文管理器，逆序退出\nwith Timer() as a, Timer() as b:\n    print("两层")', tip: "with 结束时会自动调 __exit__，哪怕中间出了异常也会——所以文件用 with 才不会漏关。" },
+
+  { title: "日期时间", tags: "日期 时间 datetime date 今天", runs: false,
+    why: "浏览器版解释器没有 datetime 模块。要在本地终端跑",
+    code: 'from datetime import date, datetime, timedelta\ntoday = date.today()             # 2026-11-03\nnow = datetime.now()\nprint(now.strftime("%Y-%m-%d %H:%M"))\nd = date.fromisoformat("2026-11-03")  # 字符串转日期\nprint(today + timedelta(days=7))      # 一周后\nprint((date(2026,12,31) - today).days) # 相差天数', tip: "财务对账高频：字符串日期先转 date 对象再比较计算。" },
+
+  { title: "json 与数据交换", tags: "json 序列化 反序列化 接口 数据", runs: true, code: 'import json\n\n# 字典 → JSON 字符串\nd = {"name": "小明", "score": 98}\ns = json.dumps(d, ensure_ascii=False)\nprint(s)                  # {"name": "小明", "score": 98}\n\n# JSON 字符串 → 字典\nback = json.loads(s)\nprint(back["name"])\n\n# 整数不会丢精度\nprint(json.dumps({"big": 2**64}))', tip: "dumps 是「字典变字符串」，loads 是「字符串变字典」。中文要加 ensure_ascii=False。" },
+
+  { title: "math 与 random", tags: "math random 数学 随机数", runs: true, code: 'import math\nprint(math.sqrt(16))        # 4.0\nprint(math.floor(1.7))      # 1（返回 int）\nprint(math.gcd(12, 18))     # 6\nprint(math.factorial(5))    # 120\nprint(math.pi)              # 3.141592653589793\n\nimport random\nprint(random.randint(1, 6))     # 1~6 的随机整数\nprint(random.choice(["a", "b"])) # 随机挑一个', tip: "math 的结果大多是 float；random 每次跑结果都不一样。" },
+
+  { title: "pandas 速查（阶段二用）", tags: "pandas excel 表格 数据处理 筛选 汇总", runs: false,
+    why: "浏览器里装不了 pandas。要在本地终端 pip install pandas openpyxl 后跑",
+    code: 'import pandas as pd\ndf = pd.read_excel("账目.xlsx")\ndf.head()                        # 看前5行\ndf[df["金额"] > 1000]            # 筛选\ndf.sort_values("金额", ascending=False)\ndf.groupby("部门")["金额"].sum()  # 分组汇总\ndf.dropna()                      # 删空行\ndf.drop_duplicates()             # 去重\npd.merge(a, b, on="单号")        # 两表合并\ndf.to_excel("结果.xlsx", index=False)', tip: "pip install pandas openpyxl 后才能读写 xlsx。" },
+
+  { title: "pip 与虚拟环境", tags: "pip 安装 库 包 venv 虚拟环境 镜像", runs: false,
+    why: "这些是终端命令，不是 Python 代码。在终端里敲",
+    code: 'pip install pandas               # 装库\npip install pandas -i https://pypi.tuna.tsinghua.edu.cn/simple  # 清华镜像\npip list                         # 已装列表\npip show pandas                  # 库详情\npip freeze > requirements.txt    # 导出依赖\npip install -r requirements.txt  # 按清单安装\n\npython -m venv .venv             # 创建虚拟环境\n.venv\\Scripts\\activate           # Windows 激活\ndeactivate                       # 退出', tip: "每个项目一个虚拟环境，避免库版本互相打架。" },
 ];
 
-/* 环境指南 */
+/* 环境指南
+ * 不写死任何一台机器的路径：这份工作台要能发到 GitHub 给别人用，
+ * 「你的电脑已装 Python 3.14（C:\Python314）」这种话对别人就是错的。
+ * 改成「怎么自己确认」+ 常见安装位置说明。 */
 const ENV_GUIDE = [
-  { title: "Python 解释器", tag: "must", tagText: "已就绪", body: "你的电脑已装 Python 3.14（C:\\Python314）。验证方式：打开终端输入 python --version。这是运行一切 Python 代码的引擎。", code: "python --version" },
-  { title: "代码编辑器 / IDE", tag: "must", tagText: "必装", body: "写代码的地方。推荐 VS Code（免费轻量，装 Python 扩展即可）或 PyCharm Community（黑马课程同款，开箱即用）。记事本也能写，但没有补全和纠错，效率差十倍。", code: null },
-  { title: "终端 / 命令行", tag: "must", tagText: "必会", body: "Windows 上用 PowerShell 或 Terminal。要学会三招：cd 进目录、python 文件名.py 运行脚本、pip 装库。不用精通，够用就行。", code: "cd C:\\learn_python\npython hello.py" },
+  { title: "Python 解释器", tag: "must", tagText: "必装", body: "运行一切 Python 代码的引擎。先确认装没装：打开终端敲 python --version。看到版本号（如 Python 3.12.x）就说明装好了；提示「不是内部或外部命令」说明没装，或者没加进 PATH。Windows 上常见的安装位置是 C:\Python3xx\ 或 %LocalAppData%\Programs\Python\，装的时候勾上「Add python.exe to PATH」最省事。", code: "python --version\nwhere python        # Windows：看装在哪\nwhich python3       # macOS / Linux：看装在哪" },
+
+  { title: "代码编辑器 / IDE", tag: "must", tagText: "必装", body: "写代码的地方。推荐 VS Code（免费轻量，装 Python 扩展即可）或 PyCharm Community（开箱即用）。记事本也能写，但没有补全和纠错，效率差十倍。", code: null },
+
+  { title: "终端 / 命令行", tag: "must", tagText: "必会", body: "Windows 上用 PowerShell 或终端。要学会三招：cd 进目录、python 文件名.py 运行脚本、pip 装库。不用精通，够用就行。", code: "cd 你的代码目录\npython hello.py" },
+
   { title: "pip 包管理器", tag: "must", tagText: "自带", body: "装 Python 时已自带。第三方库（pandas、requests 等）都靠它安装。国内网络建议用清华镜像加速。", code: "pip install 库名 -i https://pypi.tuna.tsinghua.edu.cn/simple" },
+
   { title: "虚拟环境 venv", tag: "later", tagText: "第2个月学", body: "给每个项目建独立的库环境。刚开始学可以不管，做第一个正式项目时再养成习惯。", code: "python -m venv .venv\n.venv\\Scripts\\activate" },
+
   { title: "Git 版本控制", tag: "later", tagText: "第3个月学", body: "代码的「存档系统」，改坏了随时回退。也是 GitHub 的基础。先学四个命令：init、add、commit、log。", code: "git init\ngit add .\ngit commit -m \"我的第一个版本\"" },
+
+  { title: "这个工作台能跑什么、不能跑什么", tag: "must", tagText: "先知道", body: "练习场和自由沙盒用的是浏览器里的 Python 子集：整数精确、浮点、字符串、列表、字典、集合、类、装饰器、with、异常都有，能用 math / random / json / time。但它读不了本地文件、没有生成器和线程、装不了第三方库。碰到这些就到「自由沙盒」点「存成 .py」，然后在终端里用真实 Python 跑。", code: null },
+
   { title: "浏览器开发者工具", tag: "optional", tagText: "选学", body: "按 F12 打开。学爬虫或 Web 开发时才需要，纯基础阶段用不上。" },
-  { title: "AI 助手（你已经有了）", tag: "must", tagText: "已就绪", body: "报错看不懂、概念不理解、想要练习题——直接问 AI 是最高效的学习方式。但注意：让 AI 讲解，代码自己敲，别让 AI 代写练习。", code: null },
-  { title: "英语（够用就行）", tag: "optional", tagText: "长期", body: "报错信息和高质文档是英文的。不用专门学，遇到查词即可——你的划词翻译工具正好派上用场。" },
+
+  { title: "AI 助手", tag: "must", tagText: "强烈建议", body: "报错看不懂、概念不理解、想要练习题——直接问 AI 是最高效的学习方式。但注意：让 AI 讲解，代码自己敲，别让 AI 代写练习。", code: null },
+
+  { title: "英语（够用就行）", tag: "optional", tagText: "长期", body: "报错信息和高质文档是英文的。不用专门学，遇到查词即可。" },
 ];
 
 /* 资源导航 */
