@@ -857,6 +857,7 @@
         b.setAttribute("aria-pressed", on ? "true" : "false");
       });
       wrongBtn.classList.toggle("is-on", filter.pill === "wrong");
+      wrongBtn.classList.toggle("has-items", wrongBookCount() > 0);
 
       if (!list.length) {
         listEl.innerHTML = renderEmpty();
@@ -973,6 +974,34 @@
       </div>`;
     }
 
+    /* ---------- 错题本 ----------
+     * 旧数据没有 wrongCount / lastWrongAt / inWrongBook，读取时一律按 0 / false 兜底。
+     * wrongCount 是历史累计（一直保留），inWrongBook 是「现在还在错题本里」，
+     * 通过一次就清掉——这样错题筛选里的题永远等于「还没做对的题」。 */
+    function markWrong(st) {
+      st.wrongCount = (st.wrongCount || 0) + 1;
+      st.lastWrongAt = Date.now();
+      st.inWrongBook = true;
+      persist();
+      renderList();
+    }
+    function clearWrong(st) {
+      if (st.inWrongBook) {
+        st.inWrongBook = false;
+        persist();
+      }
+    }
+
+    /* 结果面板跑完后滚进视口。
+     * 只在「结果头部根本看不见」时才动：结果面板紧贴在运行按钮下面，
+     * 头部已经在视口里就说明用户看得到，再滚会把编辑器和运行按钮顶出屏幕。
+     * 用 block:"nearest"（不抢焦点），滚动量取最小。 */
+    function revealResult() {
+      const r = result.getBoundingClientRect();
+      const headVisible = r.top >= 0 && r.top < window.innerHeight;
+      if (!headVisible) result.scrollIntoView({ block: "nearest" });
+    }
+
     function handleRun() {
       saveCode();
       const st = state(current.id);
@@ -988,11 +1017,13 @@
       selfCheck.hidden = true;
 
       if (outcome.status === "error") {
+        markWrong(st);
         result.className = "result-panel is-error";
         const isSyntax = outcome.error && /Syntax|Indentation/.test(outcome.error.type);
         result.innerHTML = `<div class="res-head"><strong>${isSyntax ? "语法没通过" : "代码没跑通"}</strong>
           <span class="res-sub">先修掉这个错误，再谈结果对不对</span></div>` + renderError(outcome);
         attachReplay(traced, codeSnap);
+        revealResult();
         return;
       }
 
@@ -1000,6 +1031,7 @@
         const firstTime = !st.passed;
         st.passed = true;
         st.lastAt = Date.now();
+        clearWrong(st);
         persist();
         result.className = "result-panel is-pass";
         result.innerHTML = `<div class="res-head"><strong>通过</strong>
@@ -1025,9 +1057,11 @@
         }
         window.dispatchEvent(new CustomEvent("wb-progress"));
         attachReplay(traced, codeSnap);
+        revealResult();
         return;
       }
 
+      markWrong(st);
       result.className = "result-panel is-fail";
       let html = `<div class="res-head"><strong>${outcome.tested ? `${outcome.passedCount}/${outcome.total} 个测试用例通过` : "能跑，但没达标"}</strong>
         <span class="res-sub">${outcome.tested ? "函数的结果和预期不一样，逐个用例看差在哪" : "输出和题目要求不一样，或者少了题目要练的东西"}</span></div>`;
@@ -1037,6 +1071,7 @@
       }
       result.innerHTML = html;
       attachReplay(traced, codeSnap);
+      revealResult();
     }
 
     /* 执行回放：代码逐行高亮 + 输出同步揭示 + 顺序动画，全部来自真实解释器轨迹。
